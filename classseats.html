@@ -1041,13 +1041,9 @@
         select.innerHTML = '<option value="">正在读取记录...</option>';
         try {
             const files = await listGitHubFiles(token, directory);
-            select.innerHTML = '<option value="">请选择座位记录...</option>';
-            files.forEach(fileName => {
-                const option = document.createElement('option');
-                option.value = fileName;
-                option.textContent = fileName.replace(/\.json$/i, '');
-                select.appendChild(option);
-            });
+            // 读取每条记录的保存时间，显示在名称后面，并按时间排序
+            const times = await ClassTools.fetchRecordTimes({ owner: GITHUB_OWNER, repo: GITHUB_REPO, token, directory, fileNames: files });
+            ClassTools.fillRecordSelect(select, files, times, '请选择座位记录...');
             const currentFileName = currentSeatRecordPath.startsWith(`${directory}/`)
                 ? currentSeatRecordPath.slice(directory.length + 1)
                 : '';

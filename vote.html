@@ -652,14 +652,10 @@
                 select.innerHTML = '<option value="">云端暂无记录</option>';
                 return;
             }
-            select.innerHTML = '<option value="">请选择要在大屏展示的记录...</option>';
-            files.forEach(f => {
-                if(f.endsWith('.json')) {
-                    const opt = document.createElement('option');
-                    opt.value = f; opt.innerText = f.replace('.json', '');
-                    select.appendChild(opt);
-                }
-            });
+            // 读取每条记录的保存时间，显示在名称后面，并按时间排序
+            const jsonFiles = files.filter(f => f.endsWith('.json'));
+            const times = await ClassTools.fetchRecordTimes({ owner: GitHub.config.owner, repo: GitHub.config.repo, token: GitHub.config.token, directory, fileNames: jsonFiles });
+            ClassTools.fillRecordSelect(select, jsonFiles, times, '请选择要在大屏展示的记录...');
         }
 
         async function showPublicVisualization() {
@@ -968,14 +964,10 @@
             const directory = getCurrentVoteDirectory();
             if (!directory) { select.innerHTML = '<option value="">请先选择班级</option>'; return; }
             const files = await GitHub.listFiles(directory);
-            select.innerHTML = '<option value="">请选择云端记录...</option>';
-            files.forEach(f => {
-                if(f.endsWith('.json')) {
-                    const opt = document.createElement('option');
-                    opt.value = f; opt.innerText = f.replace('.json', '');
-                    select.appendChild(opt);
-                }
-            });
+            // 读取每条记录的保存时间，显示在名称后面，并按时间排序
+            const jsonFiles = files.filter(f => f.endsWith('.json'));
+            const times = await ClassTools.fetchRecordTimes({ owner: GitHub.config.owner, repo: GitHub.config.repo, token: GitHub.config.token, directory, fileNames: jsonFiles });
+            ClassTools.fillRecordSelect(select, jsonFiles, times, '请选择云端记录...');
         }
 
         async function loadCloudRecord() {

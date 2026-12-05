@@ -281,11 +281,95 @@
         return Object.freeze({ list, snapshot, get, remove, maxBackups });
     }
 
+
+    // ===================== 云端记录列表：显示保存时间并按时间排序 =====================
+    // true：最新的记录排在最上面，最老的在最下面（改成 false 则反过来）。
+    const RECORD_SORT_NEWEST_FIRST = true;
+
+    // 把毫秒时间戳变成“2026-12-06 07:04”这种好读的格式（按本机时区）。
+    function formatRecordTime(timestamp) {
+        const time = Number(timestamp);
+        if (!Number.isFinite(time) || time <= 0) return '';
+        const d = new Date(time);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function decodeGitHubBase64(text) {
+        const binary = atob(String(text || '').replace(/\s/g, ''));
+        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+        return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    // 读取一批云端记录各自的保存时间。
+    // 优先用记录文件里的 updatedAt（新版保存时都会写）；
+    // 老记录没有这个字段时，退而用 GitHub 上这个文件最后一次提交的时间。
+    // 返回 { 文件名: 毫秒时间 }，读不到时间的记为 0。
+    async function fetchRecordTimes({ owner, repo, token, directory, fileNames }) {
+        const headers = { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json' };
+        const base = `https://api.github.com/repos/${owner}/${repo}`;
+        const result = {};
+        await Promise.all(fileNames.map(async fileName => {
+            const path = `${directory}/${fileName}`;
+            let time = 0;
+            try {
+                const res = await fetch(`${base}/contents/${encodeGitHubPath(path)}`, { headers, cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    const content = JSON.parse(decodeGitHubBase64(data.content));
+                    time = Number(content && content.updatedAt) || 0;
+                }
+            } catch (error) {
+                time = 0;
+            }
+            if (!time) {
+                try {
+                    const res = await fetch(`${base}/commits?path=${encodeURIComponent(path)}&per_page=1`, { headers, cache: 'no-store' });
+                    if (res.ok) {
+                        const commits = await res.json();
+                        const date = commits[0]?.commit?.committer?.date || commits[0]?.commit?.author?.date;
+                        time = date ? Date.parse(date) || 0 : 0;
+                    }
+                } catch (error) {
+                    time = 0;
+                }
+            }
+            result[fileName] = time;
+        }));
+        return result;
+    }
+
+    // 把记录填进下拉框：显示为“记录名（2026-12-06 07:04）”，按时间排好序。
+    // 选项的 value 仍然是原来的文件名，所以读取、删除等功能完全不受影响。
+    function fillRecordSelect(select, fileNames, times, placeholderText) {
+        const items = fileNames.map(fileName => ({ fileName, time: Number(times?.[fileName]) || 0 }));
+        items.sort((a, b) => {
+            const diff = RECORD_SORT_NEWEST_FIRST ? b.time - a.time : a.time - b.time;
+            return diff || a.fileName.localeCompare(b.fileName, 'zh-CN');
+        });
+        select.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = placeholderText;
+        select.appendChild(placeholder);
+        items.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.fileName;
+            const name = item.fileName.replace(/\.json$/i, '');
+            const timeText = formatRecordTime(item.time);
+            option.textContent = timeText ? `${name}（${timeText}）` : name;
+            select.appendChild(option);
+        });
+    }
+
     global.ClassTools = Object.freeze({
         createStudentListDocument,
         createJsonBackupManager,
         encodeGitHubPath,
         escapeHtml,
+        fetchRecordTimes,
+        fillRecordSelect,
+        formatRecordTime,
         getClassDataPaths,
         getClassNameFromRosterPath,
         loadGitHubToken,
