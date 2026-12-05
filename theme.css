@@ -135,11 +135,13 @@ body.ui ::-webkit-scrollbar-track { background: transparent; }
 }
 .ui-localnav-title { font-size: 21px; font-weight: 600; letter-spacing: 0.011em; color: var(--ui-text); }
 .ui-localnav-btn {
-    border: none; cursor: pointer; font-size: 12px; font-weight: 400; line-height: 1.33;
-    padding: 4px 11px; border-radius: 999px; background: var(--ui-accent); color: #fff;
+    position: relative; border: none; cursor: pointer; font-size: 13px; font-weight: 400; line-height: 1.2;
+    min-height: 32px; padding: 0 14px; border-radius: 999px; background: var(--ui-accent); color: #fff;
     transition: background 0.2s var(--ui-ease);
 }
-.ui-localnav-btn:hover { background: var(--ui-accent-hover); }
+/* 看不见的扩大点击区域：手指点按钮附近也能点中（总高度约 48px） */
+.ui-localnav-btn::before { content: ""; position: absolute; inset: -8px -6px; }
+@media (hover: hover) { .ui-localnav-btn:hover { background: var(--ui-accent-hover); } }
 
 /* ---------- 页面大标题（排座页）---------- */
 .ui-pagehead { padding: 100px 24px 40px; max-width: 980px; margin: 0 auto; text-align: center; }
@@ -174,7 +176,7 @@ body.page-seats .setup-box, body.page-seats .list-box, body.page-seats .right-pa
 body.page-seats .left-panel { gap: 20px !important; }
 body.page-seats .left-panel h2 { font-size: 21px !important; letter-spacing: 0.011em; text-align: left !important; color: var(--ui-text) !important; }
 body.page-seats .setup-form label { color: var(--ui-text-2) !important; font-weight: 400 !important; }
-body.page-seats .setup-form select { padding: 6px 10px !important; }
+body.page-seats .setup-form select { padding: 6px 10px !important; min-height: 36px; }
 
 /* 左侧唯一的蓝色主按钮：重新生成座位 */
 body.page-seats .btn-generate {
@@ -224,7 +226,8 @@ body.page-seats .student {
     box-shadow: none !important; text-shadow: none !important;
     transition: opacity 0.15s var(--ui-ease) !important;
 }
-body.page-seats .student:hover { opacity: 0.88; transform: none !important; }
+body.page-seats .student:hover { transform: none !important; }
+@media (hover: hover) { body.page-seats .student:hover { opacity: 0.88; } }
 body.page-seats .student.boy { background: var(--ui-boy) !important; }
 body.page-seats .student.girl { background: var(--ui-girl) !important; }
 body.page-seats .custom-box { border-width: 2px !important; border-radius: var(--ui-radius) !important; }
@@ -249,7 +252,7 @@ body.page-seats .btn-manual.active { background: var(--ui-text) !important; colo
 body.page-seats .save-group { background: var(--ui-fill) !important; border: none !important; height: 36px !important; border-radius: var(--ui-radius) !important; }
 body.page-seats .save-group select { color: var(--ui-text) !important; border: none !important; background: transparent !important; box-shadow: none !important; }
 body.page-seats .save-group .btn-save { background: var(--ui-surface) !important; height: 28px !important; border-radius: var(--ui-radius-sm) !important; }
-body.page-seats .more-saves summary { color: var(--ui-link) !important; list-style: none; font-size: 14px; cursor: pointer; }
+body.page-seats .more-saves summary { color: var(--ui-link) !important; list-style: none; font-size: 14px; cursor: pointer; padding: 10px 0; }
 body.page-seats .more-saves summary::-webkit-details-marker { display: none; }
 body.page-seats .more-saves summary::after { content: "›"; display: inline-block; margin-left: 6px; transition: transform 0.2s var(--ui-ease); }
 body.page-seats .more-saves[open] summary::after { transform: rotate(90deg); }
@@ -343,6 +346,15 @@ body.page-journal .btn-delete { color: var(--ui-danger) !important; background: 
 body.page-journal .btn-delete:hover { background: var(--ui-danger-soft) !important; }
 body.page-journal .status-msg { color: var(--ui-text-3) !important; font-size: 13px !important; white-space: nowrap; }
 
+/* 笔记本的横向滚动框：电脑上居中显示；手机上只在这个框里左右滑动 */
+body.page-journal .notebook-scroll { width: 100%; max-width: 100vw; overflow-x: auto; -webkit-overflow-scrolling: touch; display: flex; }
+body.page-journal .notebook-scroll > .notebook { margin: 0 auto; flex-shrink: 0; }
+@media (max-width: 900px) {
+    body.page-journal { overflow-x: hidden !important; padding-left: 0 !important; padding-right: 0 !important; }
+    body.page-journal .notebook-scroll { padding: 0 16px; box-sizing: border-box; }
+    body.page-journal .notebook-scroll > .notebook { margin: 0; }
+}
+
 /* 星期几不换行；小屏幕上标题缩小一点 */
 body.page-journal #weekdayDisplay { white-space: nowrap; }
 @media (max-width: 900px) { body.page-journal .main-title { font-size: 32px !important; } }
@@ -366,7 +378,9 @@ body.page-vote .left-panel {
     transition: width 0.35s var(--ui-ease-out) !important;
 }
 body.page-vote .menu-toggle { border-radius: var(--ui-radius) !important; color: var(--ui-text) !important; }
-body.page-vote .menu-toggle:hover { background: var(--ui-fill) !important; }
+/* 只有鼠标设备才有悬停灰底；手机平板点完不会一直留着灰色 */
+body.page-vote .menu-toggle:hover { background: transparent !important; }
+@media (hover: hover) { body.page-vote .menu-toggle:hover { background: var(--ui-fill) !important; } }
 body.page-vote .menu-text { font-weight: 600 !important; font-size: 17px !important; }
 body.page-vote .left-panel-content h2 { font-size: 21px; letter-spacing: 0.011em; }
 body.page-vote .config-section {
@@ -404,7 +418,7 @@ body.page-vote .option-label {
     border-radius: var(--ui-radius) !important; font-size: 17px !important;
     transition: border-color 0.2s var(--ui-ease), background 0.2s var(--ui-ease) !important;
 }
-body.page-vote .option-label:hover { border-color: var(--ui-text-3) !important; }
+@media (hover: hover) { body.page-vote .option-label:hover { border-color: var(--ui-text-3) !important; } }
 body.page-vote .option-label:has(input:checked) { background: var(--ui-accent-soft) !important; border-color: var(--ui-accent) !important; }
 body.page-vote .option-label input { accent-color: var(--ui-accent); transform: scale(1.2) !important; }
 body.page-vote input[type="radio"]:checked + span, body.page-vote input[type="checkbox"]:checked + span { color: var(--ui-text) !important; font-weight: 600 !important; }
@@ -412,3 +426,11 @@ body.page-vote button.action-btn.submit-vote-btn { display: block; font-size: 17
 body.page-vote .result-bar { background: var(--ui-accent) !important; height: 8px !important; border-radius: 4px !important; }
 body.page-vote .modal-content { max-width: 880px; }
 @media (max-width: 700px) { body.page-vote .right-panel { padding: 40px 18px !important; } }
+/* 手机上：配置面板展开时“盖”在投票区上面（像抽屉），投票区保持原宽度不被挤窄 */
+@media (max-width: 760px) {
+    body.page-vote.sidebar-open .left-panel {
+        position: fixed; top: 0; left: 0; bottom: 0; height: 100%; z-index: 1000;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.18) !important;
+    }
+    body.page-vote.sidebar-open .right-panel { margin-left: 64px; }
+}
