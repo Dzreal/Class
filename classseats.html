@@ -344,8 +344,10 @@
             .rect-tool { position: relative; right: auto; top: auto; margin-top: 15px; display: inline-block; }
         }
     </style>
+    <!-- 统一视觉风格（在页面自身样式之后加载，用于覆盖外观） -->
+    <link rel="stylesheet" href="./theme.css">
 </head>
-<body>
+<body class="ui page-seats">
 
 <button class="top-right-btn" aria-label="打开云端同步与备份设置" onclick="openSeatSettings()">☰</button>
 
