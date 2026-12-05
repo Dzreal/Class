@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
-    <title>班级日志笔记本</title>
+    <title>班级日志</title>
     <script src="./shared.js"></script>
     <style>
         :root {
@@ -436,6 +436,9 @@
 
         .btn-export { background-color: #d3e3fd; color: #041e49; } /* MD3 Secondary/Tonal */
         .btn-export:hover { background-color: #b4cff9; box-shadow: 0 4px 8px rgba(0,0,0,0.08); }
+        .btn-delete { background-color: transparent; color: #ba1a1a; }
+        .btn-delete:hover { background-color: #ffdad6; }
+        .btn-neutral { background-color: #0061a4 !important; }
 
         .status-msg {
             font-size: 14px;
@@ -503,7 +506,7 @@
 </head>
 <body>
 
-    <button class="top-left-btn" aria-label="打开云端同步与备份设置" onclick="document.getElementById('tokenModal').classList.remove('hidden')">☰</button>
+    <button class="top-left-btn" aria-label="打开云端同步与备份设置" onclick="openSettings()">☰</button>
 
     <div class="notebook">
         <div class="binding" id="binding"></div>
@@ -553,13 +556,15 @@
             
             <div class="actions">
                 <div style="display:flex; align-items:center;">
-                    <button class="action-btn btn-save" id="btnSave">保存</button>
+                    <button class="action-btn btn-save" id="btnSync">☁️ 同步到云端</button>
                     <span class="status-msg" id="statusMsg"></span>
                 </div>
-                <div style="display: flex; gap: 12px;">
-                    <button class="action-btn btn-export" onclick="document.getElementById('fileImportTxt').click()">读取本地 TXT</button>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end;">
+                    <button class="action-btn btn-export" onclick="document.getElementById('fileImportTxt').click()">导入 TXT</button>
                     <input type="file" id="fileImportTxt" accept=".txt" style="display:none">
-                    <button class="action-btn btn-export" id="btnExport">导出为 TXT</button>
+                    <button class="action-btn btn-export" id="btnExport">导出当天</button>
+                    <button class="action-btn btn-export" id="btnExportAll">导出全部</button>
+                    <button class="action-btn btn-delete" id="btnDeleteDay" title="删除当前日期的日志">删除这一天</button>
                 </div>
             </div>
         </div>
@@ -567,21 +572,22 @@
 
     <div id="tokenModal" class="modal hidden">
         <div class="modal-content">
-            <span class="modal-close" onclick="document.getElementById('tokenModal').classList.add('hidden')">&times;</span>
+            <span class="modal-close" onclick="closeSettings()">&times;</span>
             <div class="github-settings" style="margin-top:0; padding:0; background:transparent; border-radius:0;">
                 <strong style="font-size: 18px; color: #1a1c1e; margin-bottom: 15px; display: block;">⚙️ 云端私有库同步配置</strong>
                 <label style="margin-top:8px;">访问令牌 (Token):</label>
                 <div style="display:flex; gap:8px;">
                     <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" oninput="markJournalTokenUnverified()" style="flex:1; min-width:0;">
-                    <button class="btn-pull" id="btnVerifyToken" onclick="verifyJournalToken()" style="width:auto; margin:0; white-space:nowrap;">核实 Token</button>
+                    <button class="btn-pull btn-neutral" id="btnVerifyToken" onclick="verifyJournalToken()" style="width:auto; margin:0; white-space:nowrap;">核实 Token</button>
                 </div>
                 <div id="journalTokenStatus" style="font-size:12px; color:#8e9196; margin:8px 0 16px; text-align:center;">请先核实 Token。</div>
                 <label>选择班级:</label>
                 <select id="journalClassSelector" onchange="applySelectedJournalClass()">
                     <option value="">请先核实 Token</option>
                 </select>
-                <button class="btn-pull" id="btnPull" style="margin-top: 20px;">⬇️ 读取该班日志</button>
-                <button class="btn-push" id="btnPushCloud" style="margin-top: 10px;">☁️ 保存该班日志</button>
+                <button class="btn-pull btn-neutral" id="btnPull" style="margin-top: 20px;">⬇️ 从云端读取并合并</button>
+                <button class="btn-push" id="btnPushCloud" style="margin-top: 10px;">☁️ 合并并上传到云端</button>
+                <div style="font-size:12px; color:#8e9196; margin-top:10px; line-height:1.6;">本机内容会随时自动保存。两边内容不一致的日期会先列出来，确认后才会合并。</div>
             </div>
         </div>
     </div>
@@ -637,6 +643,19 @@
             return `${y}-${m}-${d}`;
         }
 
+        // "2026-12-05" 这种字符串按本地日期解析，避免不同时区下星期算错一天。
+        function parseLocalDate(dateStr) {
+            const [y, m, d] = String(dateStr).split('-').map(Number);
+            return new Date(y, (m || 1) - 1, d || 1);
+        }
+
+        // 只有项目符号和空白、没有真正内容的日志
+        function isBlankLog(log) {
+            if (!log || log.deleted) return false;
+            const text = `${log.contentGood || ''}${log.contentBad || ''}`.replace(/[•\s]/g, '');
+            return text === '';
+        }
+
         function getWeekday(dateObj) {
             const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
             return days[dateObj.getDay()];
@@ -653,20 +672,23 @@
             ensureLogExists(todayStr);
             renderHistoryList();
             loadLog(todayStr);
+
+            // Token 已保存在本机时自动核实，并恢复上次选择的班级。
+            if (ghTokenInput.value.trim()) verifyJournalToken(true);
         }
 
         function ensureLogExists(dateStr) {
             if (!logsData[dateStr]) {
-                const dateObj = new Date(dateStr);
+                // 新建的空白页修改时间记为 0：它只是一张白纸，同步时绝不会覆盖别处写好的内容。
+                // 只有真正写了字，才会记录修改时间并保存。
                 logsData[dateStr] = {
                     date: dateStr,
-                    weekday: getWeekday(dateObj),
+                    weekday: getWeekday(parseLocalDate(dateStr)),
                     weather: '☀️',
                     contentGood: '• ', 
                     contentBad: '• ',
-                    updatedAt: Date.now()
+                    updatedAt: 0
                 };
-                saveToLocal();
             } else {
                 if (logsData[dateStr].content !== undefined) {
                     logsData[dateStr].contentGood = logsData[dateStr].content;
@@ -687,7 +709,7 @@
 
         function renderHistoryList(filterTerm = '') {
             historyList.innerHTML = '';
-            const sortedDates = Object.keys(logsData).sort((a, b) => new Date(b) - new Date(a)); 
+            const sortedDates = Object.keys(logsData).filter(date => !logsData[date].deleted).sort((a, b) => b.localeCompare(a)); 
             const keywords = filterTerm.trim().toLowerCase().split(/\s+/).filter(k => k);
 
             sortedDates.forEach(date => {
@@ -744,7 +766,8 @@
                         emojiPrefix = '🙄';
                     }
                     if (previewText) {
-                        snippetHtml = `<div class="history-snippet">${emojiPrefix} ${escapeHtml(previewText.substring(0, 18))}...</div>`;
+                        const shortText = previewText.length > 18 ? `${previewText.substring(0, 18)}…` : previewText;
+                        snippetHtml = `<div class="history-snippet">${emojiPrefix} ${escapeHtml(shortText)}</div>`;
                     }
                 }
 
@@ -781,11 +804,12 @@
             currentDateStr = dateStr;
             const log = logsData[dateStr];
             
-            dateInput.value = log.date;
-            weekdayDisplay.textContent = log.weekday;
+            dateInput.value = dateStr;
+            weekdayDisplay.textContent = getWeekday(parseLocalDate(dateStr));
             
-            editorGood.value = log.contentGood === '' ? '• ' : (log.contentGood || '• ');
-            editorBad.value = log.contentBad === '' ? '• ' : (log.contentBad || '• ');
+            // 已删除的日子显示为一张白纸，重新写字后会作为新内容保存。
+            editorGood.value = log.deleted || !log.contentGood ? '• ' : log.contentGood;
+            editorBad.value = log.deleted || !log.contentBad ? '• ' : log.contentBad;
             
             weatherIcons.forEach(icon => {
                 icon.classList.toggle('active', icon.dataset.weather === log.weather);
@@ -797,18 +821,34 @@
             showStatus('已加载数据');
         }
 
-        function handleAutoBullet(e, textarea) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const start = textarea.selectionStart;
-                const end = textarea.selectionEnd;
-                const text = textarea.value;
-                const bullet = '\n• ';
-                
-                textarea.value = text.substring(0, start) + bullet + text.substring(end);
-                textarea.selectionStart = textarea.selectionEnd = start + bullet.length;
-                triggerAutoSave();
+        // 往输入框插入文字，并尽量保留浏览器自带的 Ctrl+Z 撤销记录。
+        function insertTextAtCursor(textarea, text) {
+            textarea.focus();
+            if (!document.execCommand || !document.execCommand('insertText', false, text)) {
+                textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, 'end');
             }
+        }
+
+        function handleAutoBullet(e, textarea) {
+            // 正在用拼音输入法选字时按回车，是“确认输入”，不能当作换行。
+            if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+            // Shift + 回车：普通换行，不加项目符号。
+            if (e.shiftKey) return;
+            e.preventDefault();
+
+            const start = textarea.selectionStart;
+            const lineStart = textarea.value.lastIndexOf('\n', start - 1) + 1;
+            const currentLine = textarea.value.substring(lineStart, start);
+            if (currentLine.trim() === '•' && start === textarea.selectionEnd) {
+                // 在空的项目行上再按回车：去掉这个符号，结束列表。
+                textarea.setSelectionRange(lineStart, start);
+                if (!document.execCommand || !document.execCommand('delete')) {
+                    textarea.setRangeText('', lineStart, start, 'end');
+                }
+            } else {
+                insertTextAtCursor(textarea, '\n• ');
+            }
+            triggerAutoSave();
         }
 
         editorGood.addEventListener('keydown', (e) => handleAutoBullet(e, editorGood));
@@ -833,6 +873,23 @@
 
         function triggerAutoSave() {
             const log = logsData[currentDateStr];
+            const draftIsBlank = isBlankLog({ contentGood: editorGood.value, contentBad: editorBad.value });
+            if (log.deleted) {
+                // 已删除的日子：只有真的写了字，才变回一篇新日志。
+                if (!draftIsBlank) {
+                    logsData[currentDateStr] = {
+                        date: currentDateStr,
+                        weekday: getWeekday(parseLocalDate(currentDateStr)),
+                        weather: log.weather || '☀️',
+                        contentGood: editorGood.value,
+                        contentBad: editorBad.value,
+                        updatedAt: Date.now()
+                    };
+                    saveToLocal();
+                }
+                if (!searchInput.value) renderHistoryList();
+                return;
+            }
             const hasChanges = log.contentGood !== editorGood.value || log.contentBad !== editorBad.value;
 
             // 只有文字真的改变时才刷新修改时间，避免仅点击“同步”也被误判为最新版本。
@@ -878,7 +935,7 @@
                 normalized[date] = {
                     ...sourceLog,
                     date: sourceLog.date || date,
-                    weekday: sourceLog.weekday || getWeekday(new Date(date)),
+                    weekday: sourceLog.weekday || getWeekday(parseLocalDate(date)),
                     weather: sourceLog.weather || '☀️',
                     contentGood: sourceLog.contentGood ?? sourceLog.content ?? '• ',
                     contentBad: sourceLog.contentBad ?? '• ',
@@ -897,7 +954,8 @@
                 weekday: log.weekday,
                 weather: log.weather,
                 contentGood: log.contentGood,
-                contentBad: log.contentBad
+                contentBad: log.contentBad,
+                deleted: Boolean(log.deleted)
             });
         }
 
@@ -918,6 +976,15 @@
                     return;
                 }
                 if (!cloudLog) {
+                    mergedData[date] = localLog;
+                    return;
+                }
+                // 一边只是空白页、另一边有内容：直接保留有内容的一边，不算冲突。
+                if (isBlankLog(localLog) && !isBlankLog(cloudLog)) {
+                    mergedData[date] = cloudLog;
+                    return;
+                }
+                if (isBlankLog(cloudLog) && !isBlankLog(localLog)) {
                     mergedData[date] = localLog;
                     return;
                 }
@@ -943,15 +1010,16 @@
         function confirmCloudMerge(conflicts) {
             if (conflicts.length === 0) return true;
 
+            const formatTime = time => time ? new Date(time).toLocaleString('zh-CN', { hour12: false }) : '无记录';
             const conflictLines = conflicts.slice(0, 8).map(conflict => {
                 const timeHint = conflict.localUpdatedAt === 0 && conflict.cloudUpdatedAt === 0
-                    ? '旧记录无修改时间，暂定保留本地'
-                    : `计划保留${conflict.selected}较新版本`;
+                    ? '旧记录无修改时间，暂定保留本机'
+                    : `保留${conflict.selected === '本地' ? '本机' : '云端'}版本（本机修改于 ${formatTime(conflict.localUpdatedAt)}，云端修改于 ${formatTime(conflict.cloudUpdatedAt)}）`;
                 return `• ${conflict.date}：${timeHint}`;
             });
             if (conflicts.length > 8) conflictLines.push(`• 另有 ${conflicts.length - 8} 天内容不一致`);
 
-            return confirm(`发现 ${conflicts.length} 天的本地与云端内容不一致：\n\n${conflictLines.join('\n')}\n\n确定：按上述方案合并并继续上传\n取消：停止同步，所有数据保持不变`);
+            return confirm(`发现 ${conflicts.length} 天的本机与云端内容不一致：\n\n${conflictLines.join('\n')}\n\n确定：按上述方案合并\n取消：停止，所有数据保持不变`);
         }
 
         function showStatus(msg) {
@@ -983,9 +1051,9 @@
             document.getElementById('journalClassSelector').innerHTML = '<option value="">请先核实 Token</option>';
         }
 
-        async function verifyJournalToken() {
+        async function verifyJournalToken(silent = false) {
             const token = ghTokenInput.value.trim();
-            if (!token) { alert('请先输入 Token。'); return; }
+            if (!token) { if (!silent) alert('请先输入 Token。'); return; }
             const button = document.getElementById('btnVerifyToken');
             const status = document.getElementById('journalTokenStatus');
             button.disabled = true;
@@ -1036,6 +1104,14 @@
                 select.appendChild(option);
             });
             if (classes.includes(currentJournalClass)) select.value = currentJournalClass;
+            updateSyncButton();
+        }
+
+        // 主按钮显示当前要同步的班级，让人一眼知道点下去会发生什么。
+        function updateSyncButton() {
+            const button = document.getElementById('btnSync');
+            if (!button) return;
+            button.textContent = currentJournalClass ? `☁️ 同步到云端（${currentJournalClass}）` : '☁️ 同步到云端';
         }
 
         function applySelectedJournalClass() {
@@ -1061,6 +1137,7 @@
             ensureLogExists(todayStr);
             renderHistoryList();
             loadLog(todayStr);
+            updateSyncButton();
             showStatus(`已切换到 ${nextClass}`);
         }
 
@@ -1074,11 +1151,13 @@
                 schemaVersion: 3,
                 classId: currentJournalClass,
                 updatedAt: Date.now(),
-                logs: normalizeLogsData(data)
+                // 没写字的空白页不上传，避免把白纸同步到其他设备。
+                logs: Object.fromEntries(Object.entries(normalizeLogsData(data)).filter(([, log]) => !isBlankLog(log)))
             };
         }
 
-        // --- 纯手动拉取/覆盖数据逻辑 ---
+        // --- 从云端读取：与本机合并，不再整体覆盖 ---
+        // 本机独有的日期会保留；同一天两边都有内容且不一致时，先列出来让你确认。
         document.getElementById('btnPull').addEventListener('click', async () => {
             saveGitHubConfig();
             const token = verifiedJournalToken;
@@ -1088,13 +1167,9 @@
                 alert('请先核实 Token 并选择班级。'); return;
             }
 
-            const confirmPull = confirm('⚠️ 警告：此操作将会用云端的数据【强制覆盖】你当前浏览器内的所有记录。请确认你真的想丢弃本地未同步的修改，或者你正在一台全新设备上。');
-            if (!confirmPull) return;
-
             showStatus('正在从云端读取...');
             document.getElementById('btnPull').disabled = true;
 
-            // 使用 encodeURIComponent 确保中文文件名也能正常请求
             const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${ClassTools.encodeGitHubPath(path)}`;
             const headers = {
                 'Authorization': `Bearer ${token}`,
@@ -1102,38 +1177,28 @@
             };
 
             try {
-                const getRes = await fetch(apiUrl, { method: 'GET', headers });
+                const getRes = await fetch(apiUrl, { method: 'GET', headers, cache: 'no-store' });
                 
                 if (getRes.status === 200) {
                     const fileData = await getRes.json();
-                    const decodedContent = b64_to_utf8(fileData.content);
-                    
-                    const cloudData = JSON.parse(decodedContent);
+                    const cloudData = JSON.parse(b64_to_utf8(fileData.content));
                     if (cloudData.classId && cloudData.classId !== currentJournalClass) {
                         throw new Error('该日志不属于当前班级');
                     }
-                    if (cloudData.logs && Object.keys(cloudData.logs).length > 0) {
-                        logsData = normalizeLogsData(cloudData.logs);
-                        saveToLocal();
-                        
-                        // 重新初始化页面：优先展示拉取下来的【最新一天】的数据，不再强行展示空模板
-                        renderHistoryList();
-                        const sortedDates = Object.keys(logsData).sort((a, b) => new Date(b) - new Date(a));
-                        if (sortedDates.length > 0) {
-                            loadLog(sortedDates[0]); 
-                        } else {
-                            const todayStr = getFormattedDate(new Date());
-                            ensureLogExists(todayStr);
-                            loadLog(todayStr); 
-                        }
-                        
-                        alert('✅ 成功从云端恢复数据！请查看页面和左侧列表。');
-                        showStatus('数据已恢复');
-                    } else {
-                        alert('云端文件数据为空。');
+                    const mergePlan = prepareCloudMerge(logsData, cloudData.logs || {});
+                    if (!confirmCloudMerge(mergePlan.conflicts)) {
+                        showStatus('已取消读取，数据未改变');
+                        return;
                     }
+                    logsData = mergePlan.mergedData;
+                    saveToLocal();
+                    renderHistoryList();
+                    ensureLogExists(currentDateStr);
+                    loadLog(currentDateStr);
+                    alert('✅ 已从云端读取并与本机合并。');
+                    showStatus('读取完成');
                 } else if (getRes.status === 404) {
-                    alert('这个班级还没有云端日志。可以直接书写并点击“保存该班日志”来创建。');
+                    alert('这个班级还没有云端日志。写好后点击“同步到云端”即可创建。');
                     showStatus('云端文件不存在');
                 } else {
                     throw new Error('获取失败，请检查 Token 权限或网络。状态码: ' + getRes.status);
@@ -1174,7 +1239,7 @@
                 let cloudData = {};
                 
                 // 第 1 步：尝试先获取云端文件
-                const getRes = await fetch(apiUrl, { method: 'GET', headers });
+                const getRes = await fetch(apiUrl, { method: 'GET', headers, cache: 'no-store' });
                 
                 if (getRes.status === 200) {
                     // 第 2 步：文件存在，执行智能合并
@@ -1238,45 +1303,126 @@
             }
         });
 
-        // 纯本地保存功能
-        document.getElementById('btnSave').addEventListener('click', () => {
-            triggerAutoSave();
-            showStatus('✅ 已保存到本地记录');
+        // 主按钮：已核实 Token 并选好班级时直接同步；否则打开设置窗口引导完成配置。
+        document.getElementById('btnSync').addEventListener('click', () => {
+            if (!verifiedJournalToken || !getCurrentJournalPath()) {
+                openSettings();
+                alert('请先在设置中核实 Token 并选择班级，然后再同步。');
+                return;
+            }
+            document.getElementById('btnPushCloud').click();
         });
 
-        document.getElementById('btnExport').addEventListener('click', () => {
+        // 删除这一天：留下“已删除”标记并记录时间，同步后其他设备也会删除这一天。
+        document.getElementById('btnDeleteDay').addEventListener('click', () => {
             const log = logsData[currentDateStr];
-            const content = `日期: ${log.date} ${log.weekday}\n天气: ${log.weather}\n---\n【今日班级纪要】\n\n😃 良好表现与事务:\n${log.contentGood}\n\n🙄 需改进与糟心事:\n${log.contentBad}`;
-            
+            if (!log || isBlankLog(log)) { alert('这一天还没有内容。'); return; }
+            if (!confirm(`确定删除 ${currentDateStr} 的日志吗？同步到云端后，其他设备上的这一天也会被删除。`)) return;
+            logsData[currentDateStr] = { date: currentDateStr, deleted: true, updatedAt: Date.now() };
+            saveToLocal();
+            renderHistoryList();
+            loadLog(currentDateStr);
+            showStatus('已删除这一天');
+        });
+
+        function openSettings() {
+            document.getElementById('tokenModal').classList.remove('hidden');
+        }
+        function closeSettings() {
+            document.getElementById('tokenModal').classList.add('hidden');
+        }
+        // 点击弹窗外的空白处或按 Esc 也能关闭设置窗口
+        document.getElementById('tokenModal').addEventListener('click', event => {
+            if (event.target.id === 'tokenModal') closeSettings();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeSettings();
+        });
+
+        const TXT_DAY_SEPARATOR = '\n\n==============================\n\n';
+
+        function formatLogAsText(log) {
+            return `日期: ${log.date} ${log.weekday}\n天气: ${log.weather}\n---\n【今日班级纪要】\n\n😃 良好表现与事务:\n${log.contentGood}\n\n🙄 需改进与糟心事:\n${log.contentBad}`;
+        }
+
+        function downloadText(content, fileName) {
             const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
-            
             const a = document.createElement('a');
             a.href = url;
-            a.download = `班级纪要_${log.date}.txt`;
+            a.download = fileName;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('btnExport').addEventListener('click', () => {
+            const log = logsData[currentDateStr];
+            downloadText(formatLogAsText(log), `班级纪要_${log.date}.txt`);
         });
+
+        // 导出全部：所有有内容的日子按日期排好放进一个文件，方便备份。
+        document.getElementById('btnExportAll').addEventListener('click', () => {
+            const dates = Object.keys(logsData).filter(date => !logsData[date].deleted && !isBlankLog(logsData[date])).sort();
+            if (dates.length === 0) { alert('还没有可以导出的日志。'); return; }
+            const prefix = currentJournalClass ? `${currentJournalClass}_` : '';
+            downloadText(dates.map(date => formatLogAsText(logsData[date])).join(TXT_DAY_SEPARATOR), `${prefix}班级纪要_全部_${getFormattedDate(new Date())}.txt`);
+        });
+
+        // 解析一天的 TXT 内容；兼容 Windows 记事本保存后的换行格式。
+        function parseLogText(text) {
+            const dateMatch = text.match(/日期:\s*(\d{4}-\d{2}-\d{2})/);
+            const weatherMatch = text.match(/天气:\s*(\S+)/);
+            const goodMatch = text.match(/😃 良好表现与事务:\n([\s\S]*?)(?=\n\n🙄 需改进与糟心事:)/);
+            const badMatch = text.match(/🙄 需改进与糟心事:\n([\s\S]*)$/);
+            if (!goodMatch || !badMatch) return null;
+            return {
+                date: dateMatch ? dateMatch[1] : '',
+                weather: weatherMatch ? weatherMatch[1] : '',
+                contentGood: goodMatch[1].trim() === '' ? '• ' : goodMatch[1].replace(/\s+$/, ''),
+                contentBad: badMatch[1].trim() === '' ? '• ' : badMatch[1].replace(/\s+$/, '')
+            };
+        }
 
         document.getElementById('fileImportTxt').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
-                const text = e.target.result;
-                const goodMatch = text.match(/😃 良好表现与事务:\n([\s\S]*?)(?=\n\n🙄 需改进与糟心事:)/);
-                const badMatch = text.match(/🙄 需改进与糟心事:\n([\s\S]*)$/);
-                
-                if (goodMatch && badMatch) {
-                    editorGood.value = goodMatch[1].trim() === '' ? '• ' : goodMatch[1];
-                    editorBad.value = badMatch[1].trim() === '' ? '• ' : badMatch[1];
-                    triggerAutoSave();
-                    alert("✅ 成功从 TXT 导入内容到当前日期！");
-                } else {
+                const text = String(e.target.result || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+                const blocks = text.split(/\n*={10,}\n*/).filter(block => block.trim());
+                const parsed = blocks.map(parseLogText);
+                if (parsed.length === 0 || parsed.some(item => !item)) {
                     alert("❌ 导入失败：文件格式不符合班级纪要的标准导出格式！");
+                    return;
                 }
+
+                // 文件里写了日期就导入到那一天；没写日期的单篇导入到当前打开的日期。
+                const targets = parsed.map(item => ({ ...item, date: item.date || (parsed.length === 1 ? currentDateStr : '') }));
+                if (targets.some(item => !item.date)) {
+                    alert('❌ 导入失败：多天合并的文件中，每一篇都需要包含“日期”。');
+                    return;
+                }
+                const overwriteDates = targets.filter(item => logsData[item.date] && !logsData[item.date].deleted && !isBlankLog(logsData[item.date])).map(item => item.date);
+                if (overwriteDates.length > 0 && !confirm(`以下日期已有内容，导入会覆盖：\n${overwriteDates.slice(0, 10).join('、')}${overwriteDates.length > 10 ? ' 等' : ''}\n\n确定继续吗？`)) {
+                    return;
+                }
+
+                targets.forEach(item => {
+                    logsData[item.date] = {
+                        date: item.date,
+                        weekday: getWeekday(parseLocalDate(item.date)),
+                        weather: item.weather || '☀️',
+                        contentGood: item.contentGood,
+                        contentBad: item.contentBad,
+                        updatedAt: Date.now()
+                    };
+                });
+                saveToLocal();
+                renderHistoryList();
+                loadLog(targets.length === 1 ? targets[0].date : currentDateStr);
+                alert(targets.length === 1 ? `✅ 已导入 ${targets[0].date} 的日志！` : `✅ 已导入 ${targets.length} 天的日志！`);
             };
             reader.readAsText(file);
             e.target.value = ''; 

@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
     <title>班级管理工具箱</title>
-    <!-- 优化：提前连接 GitHub API 域名，加速后续的 DNS 解析和 TLS 握手时间 -->
-    <link rel="preconnect" href="https://api.github.com">
     <script src="./shared.js"></script>
     <style>
         body {
@@ -101,149 +99,38 @@
         <h1>帅哥的班级管理工具箱</h1>
     </header>
 
-    <div id="statusMessage">
-        <div class="spinner" id="spinner"></div>
-        <span id="statusText">正在自动扫描工具箱最新组件...</span>
-    </div>
-
-    <div class="container" id="toolsContainer" style="display: none;">
+    <div class="container" id="toolsContainer">
         </div>
 
     <script>
-        // 核心配置
-        const owner = 'Dzreal';
-        const repo = 'Class'; 
-        // 名称或卡片配置调整后升级缓存键，避免浏览器继续显示旧版首页文字。
-        const toolsCacheKey = 'class_tools_cache_v2';
-
-        // 🛡️ 保底配置：把四大金刚写在这里。哪怕 GitHub API 彻底断连，页面也能渲染出这四个工具！
-        const fallbackTools = {
-            "classseats.html": { icon: "🪑", title: "班级排座系统", desc: "快速生成与调整学生座位安排，支持男女生分布与小组排列" },
-            "classjournal.html": { icon: "📖", title: "班级日志", desc: "记录与查看班级日常事务与学生情况" },
-            "exceltrans.html": { icon: "📊", title: "表格数据处理", desc: "快速处理、转换与导出Excel表格数据" },
-            "vote.html": { icon: "🗳️", title: "班级投票系统", desc: "支持单选多选、云端保存配置与记录的实时投票工具" }
-        };
-
-        // 📌 固定排序：定义卡片的显示顺序，数字越小越靠前，未列出的工具排最后
-        const sortOrder = {
-            "classseats.html": 1,
-            "classjournal.html": 2,
-            "exceltrans.html": 3,
-            "vote.html": 4
-        };
+        // 工具列表固定写在这里：打开即显示，不再依赖 GitHub 接口扫描仓库，
+        // 也不会把仓库里其他测试页面误显示成工具。新增工具时在这里加一项即可。
+        const tools = [
+            { url: "classseats.html", icon: "🪑", title: "班级排座系统", desc: "快速生成与调整学生座位安排，支持男女生分布与小组排列" },
+            { url: "classjournal.html", icon: "📖", title: "班级日志", desc: "记录与查看班级日常事务与学生情况" },
+            { url: "exceltrans.html", icon: "📊", title: "表格数据处理", desc: "快速处理、转换与导出Excel表格数据" },
+            { url: "vote.html", icon: "🗳️", title: "班级投票系统", desc: "支持单选多选、云端保存配置与记录的实时投票工具" }
+        ];
 
         const container = document.getElementById('toolsContainer');
-        const statusMessage = document.getElementById('statusMessage');
-        const statusText = document.getElementById('statusText');
-        const spinner = document.getElementById('spinner');
+        tools.forEach(data => {
+            const card = document.createElement('a');
+            card.href = data.url;
+            card.className = 'card';
 
-        // 渲染卡片的函数
-        function renderCards(cardsData) {
-            container.innerHTML = '';
-            cardsData.forEach(data => {
-                const card = document.createElement('a');
-                card.href = data.url;
-                card.className = 'card';
+            const icon = document.createElement('div');
+            icon.className = 'icon';
+            icon.textContent = data.icon;
 
-                // 标题等内容来自仓库文件，使用 textContent 避免意外 HTML 被执行。
-                const icon = document.createElement('div');
-                icon.className = 'icon';
-                icon.textContent = data.icon;
+            const title = document.createElement('h2');
+            title.textContent = data.title;
 
-                const title = document.createElement('h2');
-                title.textContent = data.title;
+            const description = document.createElement('p');
+            description.textContent = data.desc;
 
-                const description = document.createElement('p');
-                description.textContent = data.desc;
-
-                card.append(icon, title, description);
-                container.appendChild(card);
-            });
-            container.style.display = 'grid';
-        }
-
-        async function loadTools() {
-            try {
-                // 优化：尝试读取短期会话缓存。用户从子页面返回时可实现瞬间秒开，且不消耗宝贵的 GitHub API 次数
-                const cachedData = sessionStorage.getItem(toolsCacheKey);
-                if (cachedData) {
-                    statusMessage.style.display = 'none';
-                    renderCards(JSON.parse(cachedData));
-                    return;
-                }
-
-                // 1. 请求 GitHub API (注意去掉了末尾的斜杠，这样更稳定)
-                const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents`;
-                const res = await fetch(apiUrl);
-                
-                // 精准捕获 API 限流错误
-                if (!res.ok) {
-                    if (res.status === 403) throw new Error('触发了GitHub API每小时60次的匿名请求限流限制');
-                    if (res.status === 404) throw new Error('未找到仓库，请检查库名大小写');
-                    throw new Error(`HTTP 异常 ${res.status}`);
-                }
-                
-                const files = await res.json();
-                
-                // 2. 筛选出所有后缀为 .html 的文件
-                const htmlFiles = files.filter(f => f.name.endsWith('.html') && f.name !== 'index.html');
-
-                // 3. 并发拉取并解析每个 HTML 文件
-                const cardsData = await Promise.all(htmlFiles.map(async (file) => {
-                    let title = file.name.replace('.html', '');
-                    let desc = "点击进入使用该管理工具";
-                    let icon = "🛠️";
-
-                    // 如果属于已知工具，先赋默认值保证美观
-                    if (fallbackTools[file.name]) {
-                        title = fallbackTools[file.name].title;
-                        desc = fallbackTools[file.name].desc;
-                        icon = fallbackTools[file.name].icon;
-                    }
-
-                    // 尝试抓取文件源码获取最新的 meta 配置
-                    try {
-                        const htmlRes = await fetch(file.name);
-                        if (htmlRes.ok) {
-                            const htmlText = await htmlRes.text();
-                            // 优化：采用正则而非 DOMParser 解析整个庞大文档，大幅降低手机端的 CPU 解析压力
-                            const titleMatch = htmlText.match(/<title>(.*?)<\/title>/i);
-                            if (titleMatch) title = titleMatch[1].trim();
-                            const descMatch = htmlText.match(/<meta\s+name="description"\s+content="([^"]*)"/i);
-                            if (descMatch) desc = descMatch[1];
-                            const iconMatch = htmlText.match(/<meta\s+name="icon"\s+content="([^"]*)"/i);
-                            if (iconMatch) icon = iconMatch[1];
-                        }
-                    } catch (e) { /* 忽略抓取失败，使用默认值 */ }
-
-                    return { url: file.name, icon, title, desc };
-                }));
-
-                // 4. 按固定顺序排序后渲染
-                cardsData.sort((a, b) => (sortOrder[a.url] || 999) - (sortOrder[b.url] || 999));
-                statusMessage.style.display = 'none';
-                renderCards(cardsData);
-
-                // 优化：渲染成功后存入会话缓存，直到用户彻底关闭该页签前无需重试
-                sessionStorage.setItem(toolsCacheKey, JSON.stringify(cardsData));
-
-            } catch (error) {
-                console.warn("自动拉取失败，启用保底渲染模式:", error.message);
-                
-                // 启用保底渲染：转换预设好的四大核心工具并按固定顺序呈现
-                const fallbackData = Object.keys(fallbackTools).map(url => {
-                    return { url: url, ...fallbackTools[url] };
-                });
-                fallbackData.sort((a, b) => (sortOrder[a.url] || 999) - (sortOrder[b.url] || 999));
-                renderCards(fallbackData);
-
-                // 直接隐藏状态栏，静默降级
-                statusMessage.style.display = 'none';
-            }
-        }
-
-        // 启动执行
-        loadTools();
+            card.append(icon, title, description);
+            container.appendChild(card);
+        });
     </script>
 
 </body>
