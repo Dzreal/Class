@@ -13,13 +13,13 @@
         /* 自定义滚动条更美观 - 适配浅色主题 */
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #c4c7c5; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #d2d2d7; border-radius: 4px; }
         
         /* --- 新版 Gemini 风格：明亮浅色系侧边栏 --- */
         .left-panel { 
             width: 64px; 
             background-color: #f0f4f9; 
-            color: #1f1f1f; 
+            color: #1d1d1f; 
             overflow: hidden; 
             flex-shrink: 0;
             display: flex;
@@ -43,7 +43,7 @@
         /* 菜单按钮本身 */
         .menu-toggle {
             background: transparent; 
-            color: #444746; 
+            color: #6e6e73; 
             border: none; 
             padding: 10px; 
             border-radius: 6px; 
@@ -100,17 +100,17 @@
 
         /* --- 浅色控件样式 --- */
         .config-section { background: #ffffff; padding: 15px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .config-section h3 { margin-top: 0; color: #1f1f1f; font-size: 1.1em; border-bottom: 1px solid #e0e4e9; padding-bottom: 10px; }
-        input[type="text"], input[type="password"], input[type="number"], textarea, select { width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: 1px solid #c4c7c5; background: #ffffff; color: #1f1f1f; font-size: 14px; }
+        .config-section h3 { margin-top: 0; color: #1d1d1f; font-size: 1.1em; border-bottom: 1px solid #e8e8ed; padding-bottom: 10px; }
+        input[type="text"], input[type="password"], input[type="number"], textarea, select { width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: 1px solid #d2d2d7; background: #ffffff; color: #1d1d1f; font-size: 14px; }
         textarea { resize: vertical; min-height: 80px; }
         
         /* 新增：横向排版样式 */
         .flex-row { display: flex; gap: 10px; align-items: center; }
 
-        button.action-btn { background-color: #c2e7ff; color: #001d35; border: none; padding: 12px; margin: 5px 0; border-radius: 24px; cursor: pointer; font-size: 15px; font-weight: bold; width: 100%; transition: background 0.3s; }
+        button.action-btn { background-color: #e8e8ed; color: #1d1d1f; border: none; padding: 12px; margin: 5px 0; border-radius: 24px; cursor: pointer; font-size: 15px; font-weight: bold; width: 100%; transition: background 0.3s; }
         button.action-btn:hover { background-color: #b1d6ee; }
         
-        button.action-btn.secondary { background-color: #e1e3e1; color: #1f1f1f; }
+        button.action-btn.secondary { background-color: #e8e8ed; color: #1d1d1f; }
         button.action-btn.secondary:hover { background-color: #d3d5d3; }
         
         button.action-btn.danger { background-color: #f2b8b5; color: #601410; }
@@ -129,18 +129,18 @@
         .option-label { display: block; margin: 10px 0; padding: 15px; background: #f1f3f5; border-radius: 8px; cursor: pointer; font-size: 18px; border: 2px solid transparent; transition: all 0.2s; }
         .option-label:hover { background: #e9ecef; }
         .option-label input { margin-right: 15px; transform: scale(1.5); }
-        input[type="radio"]:checked + span, input[type="checkbox"]:checked + span { font-weight: bold; color: #0b57d0; }
+        input[type="radio"]:checked + span, input[type="checkbox"]:checked + span { font-weight: bold; color: #0066cc; }
         
-        .submit-vote-btn { background-color: #0b57d0; color: white; font-size: 20px; padding: 15px; margin-top: 20px; border-radius: 24px; }
-        .submit-vote-btn:hover { background-color: #0842a0; }
+        .submit-vote-btn { background-color: #0066cc; color: white; font-size: 20px; padding: 15px; margin-top: 20px; border-radius: 24px; }
+        .submit-vote-btn:hover { background-color: #0058b0; }
 
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 2000; }
         .modal-content { background: white; padding: 30px; border-radius: 12px; width: 80%; max-height: 80%; overflow-y: auto; color: #333; }
         .modal-close { float: right; cursor: pointer; font-size: 24px; font-weight: bold; }
         .progress-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; gap: 10px; }
         .progress-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-        .result-note { font-size: 13px; color: #444746; }
-        .result-bar { background: #c2e7ff; height: 20px; border-radius: 10px; margin-top: 5px; transition: width 0.5s; }
+        .result-note { font-size: 13px; color: #6e6e73; }
+        .result-bar { background: #e8e8ed; height: 20px; border-radius: 10px; margin-top: 5px; transition: width 0.5s; }
     </style>
     <!-- 统一视觉风格（在页面自身样式之后加载，用于覆盖外观） -->
     <link rel="stylesheet" href="./theme.css">
@@ -157,41 +157,41 @@
 
         <div class="left-panel-content">
             <div id="loginView">
-                <h2 style="text-align: center; margin-top: 0; color: #1f1f1f;">管理员权限验证</h2>
+                <h2 style="text-align: center; margin-top: 0; color: #1d1d1f;">管理员权限验证</h2>
                 <input type="password" id="ghTokenLogin" placeholder="GitHub Token (新设备首次需填)" autocomplete="off" style="margin-bottom: 10px;" onchange="syncTokenAndCheck()">
                 <input type="password" id="adminPwd" placeholder="请输入管理员密码" autocomplete="off" onkeydown="if (event.key === 'Enter') verifyPassword()">
                 <button class="action-btn" id="loginBtn" onclick="verifyPassword()">解锁配置区</button>
-                <p style="font-size: 12px; color: #444746; text-align: center;">个人设备配置锁；GitHub Token 才是云端访问凭证</p>
+                <p style="font-size: 12px; color: #6e6e73; text-align: center;">个人设备配置锁；GitHub Token 才是云端访问凭证</p>
                 
-                <div id="bigScreenArea" class="hidden" style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed #c4c7c5;">
-                    <h3 style="text-align: center; margin-top: 0; color: #0b57d0; font-size: 16px;">📊 免密大屏展示</h3>
-                    <select id="publicClassList" onchange="refreshPublicRecords()" style="background: #ffffff; color: #1f1f1f; border: 1px solid #c4c7c5;">
+                <div id="bigScreenArea" class="hidden" style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed #d2d2d7;">
+                    <h3 style="text-align: center; margin-top: 0; color: #0066cc; font-size: 16px;">免密大屏展示</h3>
+                    <select id="publicClassList" onchange="refreshPublicRecords()" style="background: #ffffff; color: #1d1d1f; border: 1px solid #d2d2d7;">
                         <option value="">加载班级中...</option>
                     </select>
-                    <select id="publicRecordList" style="margin-bottom: 10px; background: #ffffff; color: #1f1f1f; border: 1px solid #c4c7c5;">
+                    <select id="publicRecordList" style="margin-bottom: 10px; background: #ffffff; color: #1d1d1f; border: 1px solid #d2d2d7;">
                         <option value="">请先选择班级</option>
                     </select>
-                    <button class="action-btn" style="background-color: #c2e7ff; color: #001d35;" onclick="showPublicVisualization()">在大屏可视化该记录</button>
+                    <button class="action-btn" style="background-color: #e8e8ed; color: #1d1d1f;" onclick="showPublicVisualization()">在大屏可视化该记录</button>
                 </div>
             </div>
 
             <div id="configView" class="hidden">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e0e4e9; margin-bottom: 15px; padding-bottom: 10px;">
-                    <h2 style="margin: 0; color: #1f1f1f;">设置面板</h2>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e8e8ed; margin-bottom: 15px; padding-bottom: 10px;">
+                    <h2 style="margin: 0; color: #1d1d1f;">设置面板</h2>
                     <button class="action-btn danger small-btn" onclick="lockConfig()">退出锁定</button>
                 </div>
 
                 <div class="config-section">
                     <h3>1. 选择班级名单</h3>
-                    <p style="font-size: 13px; color:#444746; margin-bottom: 8px;">班级名单由座位页创建和更新；投票页只负责读取。</p>
+                    <p style="font-size: 13px; color:#6e6e73; margin-bottom: 8px;">班级名单由座位页创建和更新；投票页只负责读取。</p>
                     <div class="flex-row">
                         <select id="cloudClassList" onchange="applySelectedVoteClass()" style="flex:1;"><option value="">解锁后自动读取班级...</option></select>
                         <button class="action-btn secondary small-btn" id="reloadRosterBtn" onclick="reloadCurrentVoteRoster()" style="white-space:nowrap;">重新读取名单</button>
                     </div>
 
-                    <p id="cloudLoadStatus" style="font-size: 13px; color: #0b57d0; margin-top: 5px; margin-bottom: 0; font-weight: bold;"></p>
+                    <p id="cloudLoadStatus" style="font-size: 13px; color: #0066cc; margin-top: 5px; margin-bottom: 0; font-weight: bold;"></p>
                     
-                    <p id="classDataStatus" style="font-size: 14px; font-weight: bold; margin-top: 10px; color: #b3261e;">当前未应用任何名单</p>
+                    <p id="classDataStatus" style="font-size: 14px; font-weight: bold; margin-top: 10px; color: #e30000;">当前未应用任何名单</p>
                 </div>
 
                 <div class="config-section">
@@ -215,7 +215,7 @@
                         <button class="action-btn hidden" id="cancelEditBtn" onclick="cancelEdit()">取消编辑</button>
                     </div>
                     
-                    <div id="questionListInfo" style="margin-top: 15px; font-size: 14px; font-weight: bold; color: #0b57d0;">当前共 0 题</div>
+                    <div id="questionListInfo" style="margin-top: 15px; font-size: 14px; font-weight: bold; color: #0066cc;">当前共 0 题</div>
                     <div id="questionListContainer" style="margin-bottom: 15px;"></div>
 
                     <button class="action-btn danger" onclick="clearQuestions()">清空所有题目</button>
@@ -223,24 +223,24 @@
 
                 <div class="config-section">
                     <h3>3. 投票记录管理 (云端直连)</h3>
-                    <p style="font-size: 13px; color:#444746; margin-bottom: 5px;">【保存当前工作区到云端】</p>
+                    <p style="font-size: 13px; color:#6e6e73; margin-bottom: 5px;">【保存当前工作区到云端】</p>
                     <div style="display: flex; gap: 10px;">
                         <input type="text" id="recordName" placeholder="记录名称(如: 班干选举)" style="flex: 1;">
                         <button class="action-btn" style="width: auto;" onclick="saveVoteRecord()">云端保存</button>
                     </div>
                     
-                    <hr style="border:0; border-top:1px dashed #c4c7c5; margin:15px 0;">
+                    <hr style="border:0; border-top:1px dashed #d2d2d7; margin:15px 0;">
                     
-                    <p style="font-size: 13px; color:#0b57d0; font-weight:bold; margin-bottom: 5px;">【读取与管理历史记录】</p>
+                    <p style="font-size: 13px; color:#0066cc; font-weight:bold; margin-bottom: 5px;">【读取与管理历史记录】</p>
                     <select id="cloudRecordList"><option value="">请先选择班级...</option></select>
                     <div style="display: flex; gap: 10px; margin-top: 5px;">
                         <button class="action-btn secondary" onclick="loadCloudRecord()">下载恢复</button>
                         <button class="action-btn danger" onclick="deleteCloudRecord()">彻底删除</button>
                     </div>
 
-                    <button class="action-btn" onclick="showVisualization()" style="margin-top: 15px;">📊 可视化当前结果</button>
-                    <button class="action-btn secondary" onclick="showVoteProgress()" style="margin-top: 10px;">📋 投票进度（谁已投 / 谁未投）</button>
-                    <button class="action-btn" id="toggleBigScreenBtn" onclick="toggleBigScreen()" style="margin-top: 10px; background-color: #e1e3e1; color: #1f1f1f;">🔄 正在同步大屏状态...</button>
+                    <button class="action-btn" onclick="showVisualization()" style="margin-top: 15px;">可视化当前结果</button>
+                    <button class="action-btn secondary" onclick="showVoteProgress()" style="margin-top: 10px;">投票进度（谁已投 / 谁未投）</button>
+                    <button class="action-btn" id="toggleBigScreenBtn" onclick="toggleBigScreen()" style="margin-top: 10px; background-color: #e8e8ed; color: #1d1d1f;">正在同步大屏状态...</button>
                     <button class="action-btn danger" onclick="clearLocalVotes()" style="margin-top: 10px;">清空本地投票 (不影响云端)</button>
                 </div>
 
@@ -250,8 +250,8 @@
 
     <div class="right-panel" id="rightPanel">
         <div class="vote-header">
-            <h1 style="color: #1f1f1f; margin-top: 0;">班级投票系统</h1>
-            <p style="color: #444746; font-size: 18px;">请在下方选择自己的名字并完成投票，提交后把设备传给下一位同学。</p>
+            <h1 style="color: #1d1d1f; margin-top: 0;">班级投票系统</h1>
+            <p style="color: #6e6e73; font-size: 18px;">请在下方选择自己的名字并完成投票，提交后把设备传给下一位同学。</p>
         </div>
 
         <div class="student-auth">
@@ -261,7 +261,7 @@
         </div>
 
         <div id="votingArea">
-            <p style="text-align: center; color: #444746; font-size: 18px; margin-top: 50px;">请等待老师配置题目...</p>
+            <p style="text-align: center; color: #6e6e73; font-size: 18px; margin-top: 50px;">请等待老师配置题目...</p>
         </div>
 
         <button class="action-btn submit-vote-btn hidden" id="submitBtn" onclick="submitVote()">确认提交并传给下一位</button>
@@ -270,7 +270,7 @@
     <div id="progressModal" class="modal hidden" onclick="if (event.target === this) closeVoteProgress()">
         <div class="modal-content">
             <span class="modal-close" onclick="closeVoteProgress()">&times;</span>
-            <h2 style="color: #1f1f1f;">投票进度</h2>
+            <h2 style="color: #1d1d1f;">投票进度</h2>
             <div id="progressContent"></div>
         </div>
     </div>
@@ -278,7 +278,7 @@
     <div id="visualModal" class="modal hidden" onclick="if (event.target === this) closeVisualization()">
         <div class="modal-content">
             <span class="modal-close" onclick="closeVisualization()">&times;</span>
-            <h2 style="color: #1f1f1f;">投票结果统计</h2>
+            <h2 style="color: #1d1d1f;">投票结果统计</h2>
             <div id="visualContent"></div>
         </div>
     </div>
@@ -601,7 +601,7 @@
             btn.disabled = false;
             if (success) {
                 updateBigScreenBtnUI(newState);
-                alert(`✅ 免密大屏展示已${newState ? '开启' : '关闭'}！`);
+                alert(`免密大屏展示已${newState ? '开启' : '关闭'}！`);
             } else {
                 alert("设置失败，请重试！");
                 updateBigScreenBtnUI(isCurrentlyEnabled); 
@@ -611,13 +611,13 @@
         function updateBigScreenBtnUI(isEnabled) {
             const btn = document.getElementById('toggleBigScreenBtn');
             if (isEnabled) {
-                btn.innerText = "🔴 关闭大屏展示状态";
+                btn.innerText = "关闭大屏展示状态";
                 btn.style.backgroundColor = "#f2b8b5";
                 btn.style.color = "#601410";
             } else {
-                btn.innerText = "🟢 开启大屏展示状态";
-                btn.style.backgroundColor = "#e1e3e1";
-                btn.style.color = "#1f1f1f";
+                btn.innerText = "开启大屏展示状态";
+                btn.style.backgroundColor = "#e8e8ed";
+                btn.style.color = "#1d1d1f";
             }
         }
 
@@ -713,7 +713,7 @@
             }
             
             if (appData.votes.length > 0 && fileName !== previousClassName) {
-                if (!confirm("⚠️ 注意：载入新的班级名单将会清空当前正在进行的投票记录！\n如果你还需要当前的投票数据，请先点击【取消】并将其保存到云端。\n确定要清空并载入新名单吗？")) {
+                if (!confirm("注意：载入新的班级名单将会清空当前正在进行的投票记录！\n如果你还需要当前的投票数据，请先点击【取消】并将其保存到云端。\n确定要清空并载入新名单吗？")) {
                     select.value = previousClassName;
                     return;
                 }
@@ -759,7 +759,7 @@
                 });
                 saveToLocal(); updateClassStatus(); renderStudentDropdown();
                 document.getElementById('cloudLoadStatus').innerText = `当前班级：“${className}”，共 ${classDocument.students.length} 人`;
-                alert(`✅ 已读取“${className}”最新名单，共 ${classDocument.students.length} 人；已有投票全部保留。`);
+                alert(`已读取“${className}”最新名单，共 ${classDocument.students.length} 人；已有投票全部保留。`);
             } catch (error) {
                 alert('重新读取名单失败：' + error.message);
             } finally {
@@ -770,11 +770,11 @@
         function updateClassStatus() {
             const status = document.getElementById('classDataStatus');
             if (appData.students && appData.students.length > 0) {
-                status.innerText = `✅ 当前本地已载入 ${appData.students.length} 名学生名单。`;
-                status.style.color = "#0b57d0";
+                status.innerText = `当前本地已载入 ${appData.students.length} 名学生名单。`;
+                status.style.color = "#0066cc";
             } else {
-                status.innerText = `⚠️ 当前未应用任何名单。`;
-                status.style.color = "#b3261e";
+                status.innerText = `当前未应用任何名单。`;
+                status.style.color = "#e30000";
             }
         }
 
@@ -900,7 +900,7 @@
                 const number = document.createElement('strong');
                 number.textContent = `${index + 1}. `;
                 const ruleText = document.createElement('span');
-                ruleText.style.cssText = 'color:#444746; font-size:12px;';
+                ruleText.style.cssText = 'color:#6e6e73; font-size:12px;';
                 ruleText.textContent = ` (${getRuleText(q)})`;
                 summary.append(number, document.createTextNode(String(q.title ?? '')), ruleText);
 
@@ -956,7 +956,7 @@
             if(success) {
                 appData.savedSignature = getVotesSignature();
                 saveToLocal();
-                alert('✅ 投票记录已保存到 GitHub！');
+                alert('投票记录已保存到 GitHub！');
                 document.getElementById('recordName').value = '';
                 refreshCloudRecords();
             }
@@ -998,14 +998,14 @@
                 appData.savedSignature = getVotesSignature();
                 saveToLocal(); updateClassStatus(); renderQuestionList(); renderVotingInterface();
                 renderStudentDropdown();
-                alert(`✅ 成功从云端恢复投票记录: ${fileName.replace('.json', '')}`);
+                alert(`成功从云端恢复投票记录: ${fileName.replace('.json', '')}`);
             }
         }
 
         async function deleteCloudRecord() {
             const fileName = document.getElementById('cloudRecordList').value;
             if(!fileName) { alert('请先选择要删除的记录'); return; }
-            if(confirm(`🚨 危险！确定要永久删除云端记录 [${fileName.replace('.json', '')}] 吗？`)) {
+            if(confirm(`危险！确定要永久删除云端记录 [${fileName.replace('.json', '')}] 吗？`)) {
                 const success = await GitHub.deleteFile(`${getCurrentVoteDirectory()}/${fileName}`, `Delete vote record ${fileName}`);
                 if(success) { alert('已彻底删除！'); refreshCloudRecords(); }
             }
@@ -1042,7 +1042,7 @@
             if (appData.questions.length === 0) {
                 area.innerHTML = '';
                 const emptyMessage = document.createElement('p');
-                emptyMessage.style.cssText = 'text-align:center; color:#444746; font-size:18px; margin-top:50px;';
+                emptyMessage.style.cssText = 'text-align:center; color:#6e6e73; font-size:18px; margin-top:50px;';
                 emptyMessage.textContent = '请等待老师配置题目...';
                 area.appendChild(emptyMessage);
                 btn.classList.add('hidden'); return;
@@ -1065,7 +1065,7 @@
                 const heading = document.createElement('h4');
                 heading.textContent = `${index + 1}. ${String(q.title ?? '')} `;
                 const ruleText = document.createElement('span');
-                ruleText.style.cssText = 'font-weight:normal; color:#0b57d0; font-size:0.8em;';
+                ruleText.style.cssText = 'font-weight:normal; color:#0066cc; font-size:0.8em;';
                 ruleText.textContent = `(${getRuleText(q)})`;
                 heading.appendChild(ruleText);
                 questionCard.appendChild(heading);
@@ -1249,7 +1249,7 @@
                 const questionResult = document.createElement('div');
                 questionResult.style.cssText = 'margin-top:20px; border-top:1px solid #eee; padding-top:10px;';
                 const heading = document.createElement('h3');
-                heading.style.cssText = 'margin-bottom:10px; color:#1f1f1f;';
+                heading.style.cssText = 'margin-bottom:10px; color:#1d1d1f;';
                 heading.textContent = `${index + 1}. ${String(q.title ?? '')}`;
                 questionResult.appendChild(heading);
 
@@ -1274,7 +1274,7 @@
                     const count = counts.get(option) || 0;
                     const percent = dataObj.votes.length === 0 ? 0 : Math.round((count / dataObj.votes.length) * 100);
                     const row = document.createElement('div');
-                    row.style.cssText = 'margin-bottom:8px; color:#1f1f1f;';
+                    row.style.cssText = 'margin-bottom:8px; color:#1d1d1f;';
                     const text = document.createElement('span');
                     text.append(`${option} - `);
                     const strong = document.createElement('strong');
@@ -1302,7 +1302,7 @@
                 return true;
             } catch (error) {
                 console.error('投票数据保存失败', error);
-                alert('⚠️ 浏览器本地空间不足，当前投票数据未能保存。请先导出或清理旧网站数据。');
+                alert('浏览器本地空间不足，当前投票数据未能保存。请先导出或清理旧网站数据。');
                 return false;
             }
         }

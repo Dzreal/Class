@@ -7,74 +7,77 @@
     <title>班级管理工具箱</title>
     <link rel="stylesheet" href="./theme.css">
     <style>
-        /* 首页：参考简洁官网的排版——大标题、留白、浅灰/白/黑三种底色交替 */
+        /* 首页：参考苹果官网的产品介绍页
+           - 顶部 44px 导航，12px 小字链接
+           - 每个工具一整屏宽的“章节”：小标题 → 大标题（句号结尾）→ 一句说明 → 按钮 → 真实界面截图
+           - 白 / 浅灰 / 黑三种底色交替，不用渐变、不用阴影卡片、不用表情图标 */
         body { margin: 0; background: #fff !important; }
         a { color: var(--ui-link); text-decoration: none; }
         a:hover { text-decoration: underline; }
 
-        /* 顶部导航：半透明毛玻璃，滚动时保持在最上方 */
+        /* 顶部导航：唯一使用毛玻璃的地方 */
         .globalnav {
-            position: sticky; top: 0; z-index: 100; height: 48px;
+            position: sticky; top: 0; z-index: 100; height: 44px;
             background: rgba(251, 251, 253, 0.8);
             -webkit-backdrop-filter: saturate(180%) blur(20px);
             backdrop-filter: saturate(180%) blur(20px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            border-bottom: 1px solid var(--ui-hairline);
         }
-        .globalnav-inner { max-width: 1024px; height: 100%; margin: 0 auto; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; }
-        .globalnav-brand { font-size: 17px; font-weight: 600; color: var(--ui-text); }
-        .globalnav-links { display: flex; gap: 28px; }
-        .globalnav-links a { font-size: 12px; color: rgba(0, 0, 0, 0.8); transition: color 0.2s var(--ui-ease); }
+        .globalnav-inner { max-width: 980px; height: 100%; margin: 0 auto; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; }
+        .globalnav-brand { font-size: 14px; font-weight: 600; color: var(--ui-text); letter-spacing: -0.01em; }
+        .globalnav-links { display: flex; gap: 32px; }
+        .globalnav-links a { font-size: 12px; color: rgba(0, 0, 0, 0.8); letter-spacing: -0.01em; transition: color 0.2s var(--ui-ease); }
         .globalnav-links a:hover { color: var(--ui-text); text-decoration: none; }
 
-        /* 每个功能占一整屏宽的“章节” */
-        .chapter { padding: 92px 22px 0; text-align: center; overflow: hidden; }
+        /* 章节 */
+        .chapter { padding: 100px 22px 0; text-align: center; overflow: hidden; }
         .chapter.light { background: #f5f5f7; }
         .chapter.white { background: #fff; }
         .chapter.dark { background: #000; color: #f5f5f7; }
-        .eyebrow { font-size: 21px; font-weight: 600; letter-spacing: 0.011em; margin: 0 0 6px; }
-        .headline { font-size: clamp(40px, 6vw, 64px); line-height: 1.0625; font-weight: 600; letter-spacing: -0.009em; margin: 0; }
-        .hero .headline { font-size: clamp(48px, 8vw, 96px); line-height: 1.05; letter-spacing: -0.015em; }
-        .subhead { font-size: clamp(19px, 2.2vw, 28px); line-height: 1.14; letter-spacing: 0.007em; color: var(--ui-text-2); margin: 14px auto 0; max-width: 720px; font-weight: 400; }
+        .eyebrow { font-size: 21px; line-height: 1.19; font-weight: 600; letter-spacing: 0.011em; margin: 0 0 8px; color: var(--ui-text-2); }
+        .dark .eyebrow { color: #86868b; }
+        .headline { font-size: clamp(40px, 5.6vw, 56px); line-height: 1.07; font-weight: 600; letter-spacing: -0.005em; margin: 0 auto; max-width: 980px; text-wrap: balance; }
+        .hero .headline { font-size: clamp(48px, 7vw, 80px); line-height: 1.05; letter-spacing: -0.015em; }
+        .subhead { font-size: clamp(19px, 2vw, 24px); line-height: 1.17; letter-spacing: 0.009em; color: var(--ui-text-2); margin: 16px auto 0; max-width: 680px; font-weight: 400; text-wrap: balance; }
+        .hero .subhead { font-size: clamp(21px, 2.4vw, 28px); line-height: 1.14; color: var(--ui-text); }
         .dark .subhead { color: #a1a1a6; }
-        .ctas { margin-top: 26px; display: flex; gap: 28px; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 19px; }
-        .ctas .pill { display: inline-block; padding: 11px 22px; border-radius: 980px; background: var(--ui-accent); color: #fff; font-size: 17px; transition: background 0.2s var(--ui-ease), transform 0.2s var(--ui-ease); }
+
+        /* 按钮：蓝色胶囊（主要）+ 文字链接（次要），每个章节最多两个 */
+        .ctas { margin-top: 28px; display: flex; gap: 32px; justify-content: center; align-items: center; flex-wrap: wrap; }
+        .ctas .pill { display: inline-block; padding: 11px 21px; border-radius: 999px; background: var(--ui-accent); color: #fff; font-size: 17px; line-height: 1.18; transition: background 0.2s var(--ui-ease), transform 0.15s var(--ui-ease); }
         .ctas .pill:hover { background: var(--ui-accent-hover); text-decoration: none; }
         .ctas .pill:active { transform: scale(0.97); }
+        .ctas .more { font-size: 17px; }
         .ctas .more::after { content: " ›"; }
         .dark .ctas a.more { color: var(--ui-link-dark); }
 
-        /* 真实界面截图，放在圆角“画框”里 */
-        .shot { display: block; margin: 56px auto 0; max-width: min(980px, 100%); border-radius: 18px 18px 0 0; box-shadow: 0 -2px 40px rgba(0, 0, 0, 0.08); }
-        .dark .shot { box-shadow: 0 -2px 60px rgba(41, 151, 255, 0.12); }
-        .shot-pad { padding-bottom: 0; }
+        /* 真实界面截图：大尺寸、上圆角、贴着章节底边，不加阴影 */
+        .shot { display: block; margin: 64px auto 0; width: min(980px, 100%); height: auto; border-radius: 18px 18px 0 0; border: 1px solid var(--ui-hairline); border-bottom: none; }
+        .dark .shot { border-color: rgba(255, 255, 255, 0.12); }
 
-        .hero { padding-top: 120px; padding-bottom: 110px; }
-        .hero .note { margin-top: 18px; font-size: 14px; color: var(--ui-text-3); }
+        .hero { padding-top: 140px; padding-bottom: 140px; }
+        .hero .note { margin: 28px auto 0; font-size: 14px; color: var(--ui-text-3); max-width: 520px; }
 
-        /* 表格工具：没有截图，用几行大号要点代替 */
-        .facts { display: flex; justify-content: center; gap: clamp(28px, 6vw, 96px); margin: 56px auto 0; padding-bottom: 96px; flex-wrap: wrap; }
-        .fact strong { display: block; font-size: clamp(32px, 4vw, 48px); font-weight: 600; letter-spacing: -0.01em; }
-        .fact span { font-size: 17px; color: var(--ui-text-2); }
+        /* 表格工具：没有截图，用三组大号要点代替 */
+        .facts { display: flex; justify-content: center; gap: clamp(32px, 7vw, 100px); margin: 64px auto 0; padding-bottom: 120px; flex-wrap: wrap; }
+        .fact strong { display: block; font-size: clamp(32px, 4vw, 40px); line-height: 1.1; font-weight: 600; letter-spacing: 0; }
+        .fact span { display: block; margin-top: 6px; font-size: 17px; color: var(--ui-text-2); }
 
-        /* “全部工具”格子 */
-        .bento { max-width: 1024px; margin: 48px auto 0; padding-bottom: 110px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; text-align: left; }
-        .tile { display: block; background: #fff; border-radius: 18px; padding: 36px 32px; color: var(--ui-text); min-height: 180px; transition: transform 0.4s var(--ui-ease), box-shadow 0.4s var(--ui-ease); }
-        .tile:hover { text-decoration: none; transform: scale(1.015); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08); }
-        .tile .tile-icon { font-size: 34px; }
-        .tile h3 { margin: 18px 0 6px; font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; }
-        .tile p { margin: 0; color: var(--ui-text-2); font-size: 17px; }
-        .tile .more { display: inline-block; margin-top: 14px; color: var(--ui-link); font-size: 17px; }
-        .tile .more::after { content: " ›"; }
-
-        footer { background: #f5f5f7; border-top: 1px solid #d2d2d7; }
-        .footer-inner { max-width: 1024px; margin: 0 auto; padding: 18px 22px 28px; font-size: 12px; line-height: 1.33; color: var(--ui-text-2); }
-        .footer-inner p { margin: 8px 0; }
+        /* 页脚：目录式的小字链接，浅灰底 + 细分隔线 */
+        footer { background: #f5f5f7; }
+        .footer-inner { max-width: 980px; margin: 0 auto; padding: 32px 22px 40px; font-size: 12px; line-height: 1.33; color: var(--ui-text-2); }
+        .footer-inner h3 { font-size: 12px; font-weight: 600; color: var(--ui-text); margin: 0 0 10px; }
+        .footer-dir { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 24px; padding-bottom: 24px; border-bottom: 1px solid var(--ui-line); list-style: none; margin: 0; padding-left: 0; }
+        .footer-dir a { color: var(--ui-text-2); }
+        .footer-dir a:hover { color: var(--ui-text); }
+        .footer-inner p { margin: 16px 0 0; }
 
         @media (max-width: 734px) {
-            .globalnav-links { gap: 16px; }
-            .bento { grid-template-columns: 1fr; }
-            .chapter { padding-top: 64px; }
-            .hero { padding-top: 88px; padding-bottom: 80px; }
+            .globalnav-links { gap: 18px; }
+            .chapter { padding-top: 72px; }
+            .hero { padding-top: 96px; padding-bottom: 96px; }
+            .shot { margin-top: 48px; border-radius: 12px 12px 0 0; }
+            .facts { padding-bottom: 80px; }
         }
     </style>
 </head>
@@ -98,7 +101,7 @@
             <p class="subhead ui-reveal">排座、日志、投票，一处搞定。</p>
             <div class="ctas ui-reveal">
                 <a class="pill" href="classseats.html">开始排座</a>
-                <a class="more" href="#tools">查看全部工具</a>
+                <a class="more" href="#seats">了解更多</a>
             </div>
             <p class="note ui-reveal">无需安装，打开就用；数据保存在本机浏览器与你的私有仓库中。</p>
         </section>
@@ -139,14 +142,12 @@
             </div>
         </section>
 
-        <section class="chapter light" id="tools">
-            <h2 class="headline ui-reveal">全部工具</h2>
-            <div class="bento" id="toolsContainer"></div>
-        </section>
     </main>
 
     <footer>
-        <div class="footer-inner">
+        <div class="footer-inner" id="tools">
+            <h3>全部工具</h3>
+            <ul class="footer-dir" id="toolsContainer"></ul>
             <p>班级管理工具箱 · 纯前端，无需安装</p>
             <p>学生姓名、日志和投票结果属于敏感信息，请始终使用私有数据仓库。</p>
         </div>
@@ -155,31 +156,22 @@
     <script>
         // 工具列表固定写在这里：新增工具时在这里加一项即可。
         const tools = [
-            { url: "classseats.html", icon: "🪑", title: "班级排座系统", desc: "快速生成与调整学生座位安排，支持男女生分布与小组排列" },
-            { url: "classjournal.html", icon: "📖", title: "班级日志", desc: "记录与查看班级日常事务与学生情况" },
-            { url: "exceltrans.html", icon: "📊", title: "表格数据处理", desc: "快速处理、转换与导出Excel表格数据" },
-            { url: "vote.html", icon: "🗳️", title: "班级投票系统", desc: "支持单选多选、云端保存配置与记录的实时投票工具" }
+            { url: "classseats.html", title: "班级排座系统", desc: "快速生成与调整学生座位安排，支持男女生分布与小组排列" },
+            { url: "classjournal.html", title: "班级日志", desc: "记录与查看班级日常事务与学生情况" },
+            { url: "exceltrans.html", title: "表格数据处理", desc: "快速处理、转换与导出Excel表格数据" },
+            { url: "vote.html", title: "班级投票系统", desc: "支持单选多选、云端保存配置与记录的实时投票工具" }
         ];
 
+        // 页脚“全部工具”目录：每个工具一行文字链接
         const container = document.getElementById('toolsContainer');
         tools.forEach(data => {
-            const tile = document.createElement('a');
-            tile.href = data.url;
-            tile.className = 'tile ui-reveal';
-
-            const icon = document.createElement('div');
-            icon.className = 'tile-icon';
-            icon.textContent = data.icon;
-            const title = document.createElement('h3');
-            title.textContent = data.title;
-            const description = document.createElement('p');
-            description.textContent = data.desc;
-            const more = document.createElement('span');
-            more.className = 'more';
-            more.textContent = '打开';
-
-            tile.append(icon, title, description, more);
-            container.appendChild(tile);
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = data.url;
+            link.textContent = data.title;
+            link.title = data.desc;
+            item.appendChild(link);
+            container.appendChild(item);
         });
 
         // 滚动入场动画：元素进入屏幕时加上 is-visible，由 CSS 负责淡入上浮。
