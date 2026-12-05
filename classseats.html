@@ -349,9 +349,16 @@
 </head>
 <body class="ui page-seats">
 
-<button class="top-right-btn" aria-label="打开云端同步与备份设置" onclick="openSeatSettings()">☰</button>
+<!-- 顶部半透明导航栏：左侧页面名称，右侧云端设置 -->
+<nav class="ui-localnav">
+    <span class="ui-localnav-title">班级排座</span>
+    <button class="ui-localnav-btn" aria-label="打开云端同步与备份设置" onclick="openSeatSettings()">云端与名单</button>
+</nav>
 
-<h1>班级排座系统</h1>
+<header class="ui-pagehead">
+    <h1>班级排座系统</h1>
+    <p>导入名单，一键排座，拖一拖就能微调。</p>
+</header>
 
 <div class="main-container" id="main-container">
     <div class="left-panel">
