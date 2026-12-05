@@ -3,113 +3,157 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
     <title>班级管理工具箱</title>
-    <script src="./shared.js"></script>
-    <style>
-        body {
-            font-family: Roboto, 'Segoe UI', "Microsoft YaHei", sans-serif;
-            background-color: #f8f9fa; /* MD3 light background */
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            color: #1a1c1e;
-        }
-        header {
-            background-color: transparent;
-            color: #1a1c1e;
-            width: 100%;
-            padding: 4rem 0 2rem;
-            text-align: center;
-        }
-        h1 {
-            margin: 0;
-            font-size: 2.5rem;
-            font-weight: 500;
-            letter-spacing: 0px;
-        }
-        .container {
-            max-width: 1000px;
-            width: 90%;
-            margin: 1rem auto 4rem auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 24px;
-        }
-        .card {
-            background-color: #ffffff; /* pure white card */
-            border-radius: 24px; /* Material 3 large radius */
-            padding: 2.5rem 2rem;
-            text-align: center;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); /* very soft shadow */
-            transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s cubic-bezier(0.2, 0, 0, 1);
-            text-decoration: none;
-            color: #1a1c1e;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            border: none;
-        }
-        .card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08); /* elegant elevation */
-        }
-        .icon {
-            font-size: 4rem;
-            margin-bottom: 1.5rem;
-        }
-        .card h2 {
-            margin: 0 0 1rem 0;
-            font-size: 1.4rem;
-            font-weight: 500;
-            color: #1a1c1e;
-        }
-        .card p {
-            margin: 0;
-            color: #44474e; /* MD3 neutral variant */
-            font-size: 1rem;
-            line-height: 1.6;
-        }
-        /* 加载与提示样式 */
-        #statusMessage {
-            margin-top: 4rem;
-            color: #44474e;
-            font-size: 1.1rem;
-            display: flex;
-            align-items: center;
-            flex-direction: column;
-            gap: 16px;
-            text-align: center;
-        }
-        .spinner {
-            width: 36px; height: 36px;
-            border: 4px solid #e1e2e8;
-            border-top-color: #0061a4; /* MD3 primary color */
-            border-radius: 50%;
-            animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-    </style>
-    <!-- 统一视觉风格（在页面自身样式之后加载，用于覆盖外观） -->
     <link rel="stylesheet" href="./theme.css">
+    <style>
+        /* 首页：参考简洁官网的排版——大标题、留白、浅灰/白/黑三种底色交替 */
+        body { margin: 0; background: #fff !important; }
+        a { color: var(--ui-link); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* 顶部导航：半透明毛玻璃，滚动时保持在最上方 */
+        .globalnav {
+            position: sticky; top: 0; z-index: 100; height: 48px;
+            background: rgba(251, 251, 253, 0.8);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        .globalnav-inner { max-width: 1024px; height: 100%; margin: 0 auto; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; }
+        .globalnav-brand { font-size: 17px; font-weight: 600; color: var(--ui-text); }
+        .globalnav-links { display: flex; gap: 28px; }
+        .globalnav-links a { font-size: 12px; color: rgba(0, 0, 0, 0.8); transition: color 0.2s var(--ui-ease); }
+        .globalnav-links a:hover { color: var(--ui-text); text-decoration: none; }
+
+        /* 每个功能占一整屏宽的“章节” */
+        .chapter { padding: 92px 22px 0; text-align: center; overflow: hidden; }
+        .chapter.light { background: #f5f5f7; }
+        .chapter.white { background: #fff; }
+        .chapter.dark { background: #000; color: #f5f5f7; }
+        .eyebrow { font-size: 21px; font-weight: 600; letter-spacing: 0.011em; margin: 0 0 6px; }
+        .headline { font-size: clamp(40px, 6vw, 64px); line-height: 1.0625; font-weight: 600; letter-spacing: -0.009em; margin: 0; }
+        .hero .headline { font-size: clamp(48px, 8vw, 96px); line-height: 1.05; letter-spacing: -0.015em; }
+        .subhead { font-size: clamp(19px, 2.2vw, 28px); line-height: 1.14; letter-spacing: 0.007em; color: var(--ui-text-2); margin: 14px auto 0; max-width: 720px; font-weight: 400; }
+        .dark .subhead { color: #a1a1a6; }
+        .ctas { margin-top: 26px; display: flex; gap: 28px; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 19px; }
+        .ctas .pill { display: inline-block; padding: 11px 22px; border-radius: 980px; background: var(--ui-accent); color: #fff; font-size: 17px; transition: background 0.2s var(--ui-ease), transform 0.2s var(--ui-ease); }
+        .ctas .pill:hover { background: var(--ui-accent-hover); text-decoration: none; }
+        .ctas .pill:active { transform: scale(0.97); }
+        .ctas .more::after { content: " ›"; }
+        .dark .ctas a.more { color: var(--ui-link-dark); }
+
+        /* 真实界面截图，放在圆角“画框”里 */
+        .shot { display: block; margin: 56px auto 0; max-width: min(980px, 100%); border-radius: 18px 18px 0 0; box-shadow: 0 -2px 40px rgba(0, 0, 0, 0.08); }
+        .dark .shot { box-shadow: 0 -2px 60px rgba(41, 151, 255, 0.12); }
+        .shot-pad { padding-bottom: 0; }
+
+        .hero { padding-top: 120px; padding-bottom: 110px; }
+        .hero .note { margin-top: 18px; font-size: 14px; color: var(--ui-text-3); }
+
+        /* 表格工具：没有截图，用几行大号要点代替 */
+        .facts { display: flex; justify-content: center; gap: clamp(28px, 6vw, 96px); margin: 56px auto 0; padding-bottom: 96px; flex-wrap: wrap; }
+        .fact strong { display: block; font-size: clamp(32px, 4vw, 48px); font-weight: 600; letter-spacing: -0.01em; }
+        .fact span { font-size: 17px; color: var(--ui-text-2); }
+
+        /* “全部工具”格子 */
+        .bento { max-width: 1024px; margin: 48px auto 0; padding-bottom: 110px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; text-align: left; }
+        .tile { display: block; background: #fff; border-radius: 18px; padding: 36px 32px; color: var(--ui-text); min-height: 180px; transition: transform 0.4s var(--ui-ease), box-shadow 0.4s var(--ui-ease); }
+        .tile:hover { text-decoration: none; transform: scale(1.015); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08); }
+        .tile .tile-icon { font-size: 34px; }
+        .tile h3 { margin: 18px 0 6px; font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; }
+        .tile p { margin: 0; color: var(--ui-text-2); font-size: 17px; }
+        .tile .more { display: inline-block; margin-top: 14px; color: var(--ui-link); font-size: 17px; }
+        .tile .more::after { content: " ›"; }
+
+        footer { background: #f5f5f7; border-top: 1px solid #d2d2d7; }
+        .footer-inner { max-width: 1024px; margin: 0 auto; padding: 18px 22px 28px; font-size: 12px; line-height: 1.33; color: var(--ui-text-2); }
+        .footer-inner p { margin: 8px 0; }
+
+        @media (max-width: 734px) {
+            .globalnav-links { gap: 16px; }
+            .bento { grid-template-columns: 1fr; }
+            .chapter { padding-top: 64px; }
+            .hero { padding-top: 88px; padding-bottom: 80px; }
+        }
+    </style>
 </head>
-<body class="ui page-home">
+<body class="ui">
 
-    <header>
-        <h1>帅哥的班级管理工具箱</h1>
-        <p class="subtitle">排座、日志、投票，一处搞定。</p>
-    </header>
-
-    <div class="container" id="toolsContainer">
+    <nav class="globalnav" aria-label="页面导航">
+        <div class="globalnav-inner">
+            <span class="globalnav-brand">班级工具箱</span>
+            <div class="globalnav-links">
+                <a href="#seats">排座</a>
+                <a href="#journal">日志</a>
+                <a href="#vote">投票</a>
+                <a href="#excel">表格</a>
+            </div>
         </div>
+    </nav>
 
-    <footer>数据保存在本机浏览器与你的私有仓库中</footer>
+    <main>
+        <section class="chapter white hero">
+            <h1 class="headline ui-reveal">帅哥的班级管理工具箱</h1>
+            <p class="subhead ui-reveal">排座、日志、投票，一处搞定。</p>
+            <div class="ctas ui-reveal">
+                <a class="pill" href="classseats.html">开始排座</a>
+                <a class="more" href="#tools">查看全部工具</a>
+            </div>
+            <p class="note ui-reveal">无需安装，打开就用；数据保存在本机浏览器与你的私有仓库中。</p>
+        </section>
+
+        <section class="chapter light shot-pad" id="seats">
+            <p class="eyebrow ui-reveal">班级排座</p>
+            <h2 class="headline ui-reveal">一键排座，男女相间。</h2>
+            <p class="subhead ui-reveal">导入名单后随机生成座位，小组 S 型轮换、拖拽微调、打印张贴。刷新页面也不会丢。</p>
+            <div class="ctas ui-reveal"><a class="pill" href="classseats.html">打开排座</a></div>
+            <img class="shot ui-reveal" src="./assets/shot-seats.png" alt="排座系统界面：按小组排列的学生座位">
+        </section>
+
+        <section class="chapter white shot-pad" id="journal">
+            <p class="eyebrow ui-reveal">班级日志</p>
+            <h2 class="headline ui-reveal">每一天，都有迹可循。</h2>
+            <p class="subhead ui-reveal">好事与糟心事分开记，按关键字搜索，按班级同步到云端，多台设备自动合并。</p>
+            <div class="ctas ui-reveal"><a class="pill" href="classjournal.html">打开日志</a></div>
+            <img class="shot ui-reveal" src="./assets/shot-journal.png" alt="班级日志界面：左侧目录，右侧当天记录">
+        </section>
+
+        <section class="chapter dark shot-pad" id="vote">
+            <p class="eyebrow ui-reveal">班级投票</p>
+            <h2 class="headline ui-reveal">一台设备，全班投票。</h2>
+            <p class="subhead ui-reveal">单选、多选、限选都支持。谁投了、谁没投一目了然，结果实时统计。</p>
+            <div class="ctas ui-reveal"><a class="pill" href="vote.html">打开投票</a></div>
+            <img class="shot ui-reveal" src="./assets/shot-vote.png" alt="投票系统界面：学生选择选项">
+        </section>
+
+        <section class="chapter white" id="excel">
+            <p class="eyebrow ui-reveal">表格数据处理</p>
+            <h2 class="headline ui-reveal">两张表，自动对齐。</h2>
+            <p class="subhead ui-reveal">按指定列把表格 B 的数据填进表格 A，尽量保留原有样式。</p>
+            <div class="ctas ui-reveal"><a class="pill" href="exceltrans.html">打开表格工具</a></div>
+            <div class="facts ui-reveal">
+                <div class="fact"><strong>.xlsx</strong><span>直接读取与导出</span></div>
+                <div class="fact"><strong>按列匹配</strong><span>报告匹配与未匹配行数</span></div>
+                <div class="fact"><strong>本地处理</strong><span>文件不上传</span></div>
+            </div>
+        </section>
+
+        <section class="chapter light" id="tools">
+            <h2 class="headline ui-reveal">全部工具</h2>
+            <div class="bento" id="toolsContainer"></div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <p>班级管理工具箱 · 纯前端，无需安装</p>
+            <p>学生姓名、日志和投票结果属于敏感信息，请始终使用私有数据仓库。</p>
+        </div>
+    </footer>
 
     <script>
-        // 工具列表固定写在这里：打开即显示，不再依赖 GitHub 接口扫描仓库，
-        // 也不会把仓库里其他测试页面误显示成工具。新增工具时在这里加一项即可。
+        // 工具列表固定写在这里：新增工具时在这里加一项即可。
         const tools = [
             { url: "classseats.html", icon: "🪑", title: "班级排座系统", desc: "快速生成与调整学生座位安排，支持男女生分布与小组排列" },
             { url: "classjournal.html", icon: "📖", title: "班级日志", desc: "记录与查看班级日常事务与学生情况" },
@@ -119,28 +163,41 @@
 
         const container = document.getElementById('toolsContainer');
         tools.forEach(data => {
-            const card = document.createElement('a');
-            card.href = data.url;
-            card.className = 'card';
+            const tile = document.createElement('a');
+            tile.href = data.url;
+            tile.className = 'tile ui-reveal';
 
             const icon = document.createElement('div');
-            icon.className = 'icon';
+            icon.className = 'tile-icon';
             icon.textContent = data.icon;
-
-            const title = document.createElement('h2');
+            const title = document.createElement('h3');
             title.textContent = data.title;
-
             const description = document.createElement('p');
             description.textContent = data.desc;
-
-            const more = document.createElement('div');
+            const more = document.createElement('span');
             more.className = 'more';
             more.textContent = '打开';
 
-            card.append(icon, title, description, more);
-            container.appendChild(card);
+            tile.append(icon, title, description, more);
+            container.appendChild(tile);
         });
-    </script>
 
+        // 滚动入场动画：元素进入屏幕时加上 is-visible，由 CSS 负责淡入上浮。
+        // 浏览器不支持时直接全部显示，保证内容不会被藏起来。
+        const revealItems = document.querySelectorAll('.ui-reveal');
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.12 });
+            revealItems.forEach(item => observer.observe(item));
+        } else {
+            revealItems.forEach(item => item.classList.add('is-visible'));
+        }
+    </script>
 </body>
 </html>

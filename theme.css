@@ -10,7 +10,9 @@
     --ui-bg: #f5f5f7;              /* 页面浅灰背景 */
     --ui-surface: #ffffff;         /* 卡片白色 */
     --ui-surface-soft: #fbfbfd;    /* 卡片内的次级区域 */
-    --ui-fill: #e8e8ed;            /* 次要按钮、输入框底色 */
+    --ui-fill: #e8e8ed;
+    --ui-link: #0066cc;            /* 正文里的文字链接 */
+    --ui-link-dark: #2997ff;       /* 深色背景上的链接 */            /* 次要按钮、输入框底色 */
     --ui-fill-hover: #dcdce1;
     --ui-text: #1d1d1f;            /* 主要文字 */
     --ui-text-2: #6e6e73;          /* 次要文字 */
@@ -26,12 +28,12 @@
     --ui-girl: #e5568d;            /* 女生卡片 */
 
     /* 形状与阴影 */
-    --ui-radius-lg: 22px;
-    --ui-radius: 14px;
-    --ui-radius-sm: 10px;
+    --ui-radius-lg: 18px;
+    --ui-radius: 12px;
+    --ui-radius-sm: 8px;
     --ui-shadow: 0 2px 6px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
     --ui-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.06), 0 18px 40px rgba(0, 0, 0, 0.08);
-    --ui-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+    --ui-ease: cubic-bezier(0.28, 0.11, 0.32, 1);
 
     /* 字体：优先使用系统字体，中文用苹方 / 微软雅黑 */
     --ui-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue",
@@ -45,7 +47,9 @@ body.ui {
     background: var(--ui-bg) !important;
     background-image: none !important;
     color: var(--ui-text) !important;
-    letter-spacing: 0.01em;
+    font-size: 17px;
+    line-height: 1.47;
+    letter-spacing: -0.022em;
 }
 body.ui * { font-family: inherit; }
 body.ui button, body.ui input, body.ui select, body.ui textarea { font-family: var(--ui-font); }
@@ -114,50 +118,10 @@ body.ui ::-webkit-scrollbar-track { background: transparent; }
 }
 
 /* =====================================================================
-   首页
-   ===================================================================== */
-body.page-home header { padding: 96px 24px 40px !important; }
-body.page-home h1 {
-    font-size: clamp(36px, 6vw, 56px) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.02em !important;
-    line-height: 1.08;
-}
-body.page-home .subtitle {
-    margin: 14px 0 0; font-size: clamp(17px, 2.2vw, 21px); color: var(--ui-text-2); font-weight: 400;
-}
-body.page-home .container {
-    max-width: 1040px !important; gap: 20px !important; margin: 24px auto 96px !important;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
-}
-body.page-home .card {
-    border-radius: var(--ui-radius-lg) !important;
-    padding: 36px 28px 32px !important;
-    box-shadow: var(--ui-shadow) !important;
-    align-items: flex-start !important; text-align: left !important;
-    transition: transform 0.35s var(--ui-ease), box-shadow 0.35s var(--ui-ease) !important;
-}
-body.page-home .card:hover { transform: translateY(-4px) scale(1.01) !important; box-shadow: var(--ui-shadow-hover) !important; }
-body.page-home .card:active { transform: scale(0.99) !important; }
-body.page-home .icon {
-    font-size: 30px !important; width: 56px; height: 56px; border-radius: 16px;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--ui-bg); margin-bottom: 22px !important;
-}
-body.page-home .card h2 { font-size: 21px !important; font-weight: 600 !important; margin-bottom: 8px !important; letter-spacing: -0.01em; }
-body.page-home .card p { font-size: 15px !important; color: var(--ui-text-2) !important; line-height: 1.55 !important; }
-body.page-home .card .more { margin-top: 20px; color: var(--ui-accent); font-size: 15px; font-weight: 500; }
-body.page-home .card .more::after { content: " ›"; }
-body.page-home footer { text-align: center; color: var(--ui-text-3); font-size: 12px; padding: 0 24px 48px; }
-
-/* =====================================================================
    排座系统
    ===================================================================== */
 body.page-seats { margin: 0 !important; padding: 0 28px 48px; }
-body.page-seats h1 {
-    font-size: 40px !important; font-weight: 700 !important; letter-spacing: -0.02em;
-    margin: 0 !important; padding: 56px 0 32px; text-align: center;
-}
+
 body.page-seats .main-container { gap: 20px !important; max-width: 1600px; margin: 0 auto; }
 body.page-seats .setup-box, body.page-seats .list-box, body.page-seats .right-panel {
     border-radius: var(--ui-radius-lg) !important; box-shadow: var(--ui-shadow) !important;
@@ -241,7 +205,6 @@ body.page-seats .btn-github-save:hover, body.page-seats .btn-github-load:hover {
 body.page-seats #reloadRosterBtn { background: var(--ui-fill) !important; color: var(--ui-text) !important; }
 @media (max-width: 800px) {
     body.page-seats { padding: 0 12px 32px; }
-    body.page-seats h1 { font-size: 28px !important; padding: 64px 0 20px; }
 }
 @media print { body.page-seats { padding: 0; } body.page-seats .group { border: none; } }
 
@@ -360,3 +323,66 @@ body.page-journal .actions { gap: 16px; flex-wrap: wrap; align-items: center !im
 body.page-journal button.action-btn { white-space: nowrap; }
 body.page-journal .status-msg { white-space: nowrap; }
 body.page-seats .bottom-area .rect-tool { position: static !important; margin-top: 4px; }
+
+
+/* =====================================================================
+   第二版：更贴近简洁官网的排版
+   - 顶部 52px 半透明毛玻璃导航
+   - 大号粗标题（600 字重、略收紧字距）+ 灰色副标题
+   - 按钮统一为胶囊形，主色蓝，深色按钮用近黑色
+   ===================================================================== */
+body.ui h1, body.ui h2, body.ui h3, body.ui h4 { font-weight: 600 !important; }
+
+.ui-localnav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1500;
+    height: 52px; padding: 0 max(22px, calc((100vw - 1024px) / 2));
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(251, 251, 253, 0.8);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.ui-localnav-title { font-size: 21px; font-weight: 600; letter-spacing: 0.011em; color: var(--ui-text); }
+.ui-localnav-btn {
+    border: none; cursor: pointer; font-size: 12px; font-weight: 400; letter-spacing: -0.01em;
+    padding: 5px 12px; border-radius: 980px; background: var(--ui-accent); color: #fff;
+    transition: background 0.2s var(--ui-ease);
+}
+.ui-localnav-btn:hover { background: var(--ui-accent-hover); }
+
+.ui-pagehead { text-align: center; padding: 108px 24px 40px; }
+.ui-pagehead h1 {
+    margin: 0 !important; padding: 0 !important;
+    font-size: clamp(40px, 5.6vw, 64px) !important; line-height: 1.0625 !important;
+    letter-spacing: -0.009em !important; color: var(--ui-text) !important;
+}
+.ui-pagehead p { margin: 12px 0 0; font-size: clamp(19px, 2vw, 24px); line-height: 1.17; color: var(--ui-text-2); letter-spacing: 0.009em; }
+
+/* 排座页 */
+body.page-seats { padding-top: 0; }
+body.page-seats .main-container { max-width: 1440px; }
+body.page-seats .setup-box, body.page-seats .list-box, body.page-seats .right-panel { box-shadow: none !important; }
+body.page-seats .left-panel h2 { font-size: 21px !important; letter-spacing: 0.011em; }
+body.page-seats .controls-row .btn-random { background: var(--ui-text) !important; }
+body.page-seats .controls-row .btn-random:hover { background: #000 !important; }
+body.page-seats .blackboard { letter-spacing: 0.4em !important; }
+@media print { .ui-localnav, .ui-pagehead p { display: none !important; } .ui-pagehead { padding: 0 0 16px; } }
+
+/* 日志页：导航固定在顶部，笔记本留出位置 */
+body.page-journal { padding-top: 52px !important; box-sizing: border-box; }
+body.page-journal .notebook { height: calc(100vh - 100px) !important; box-shadow: none !important; border: 1px solid rgba(0,0,0,0.06) !important; }
+body.page-journal h2 { font-size: 32px !important; letter-spacing: 0.004em; }
+body.page-journal .main-title { font-size: 40px !important; letter-spacing: 0; }
+body.page-journal .history-item.active { background: var(--ui-text) !important; }
+
+/* 投票页 */
+body.page-vote .vote-header h1 { font-size: clamp(40px, 5vw, 56px) !important; line-height: 1.07; letter-spacing: -0.005em; }
+body.page-vote .vote-header p { font-size: 21px !important; }
+body.page-vote .question-card, body.page-vote .student-auth { box-shadow: none !important; }
+body.page-vote .config-section { box-shadow: none !important; border: 1px solid rgba(0,0,0,0.06); }
+body.page-vote .submit-vote-btn { background: var(--ui-accent) !important; }
+
+/* 首页的入场动画：元素滑入视野时轻轻浮现（系统开启“减少动态效果”时直接显示） */
+.ui-reveal { opacity: 0; transform: translateY(32px); transition: opacity 0.9s var(--ui-ease), transform 0.9s var(--ui-ease); }
+.ui-reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .ui-reveal { opacity: 1; transform: none; } }

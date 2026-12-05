@@ -508,7 +508,11 @@
 </head>
 <body class="ui page-journal">
 
-    <button class="top-left-btn" aria-label="打开云端同步与备份设置" onclick="openSettings()">☰</button>
+    <!-- 顶部半透明导航栏：左侧页面名称，右侧云端设置 -->
+    <nav class="ui-localnav">
+        <span class="ui-localnav-title">班级日志</span>
+        <button class="ui-localnav-btn" aria-label="打开云端同步与备份设置" onclick="openSettings()">云端同步</button>
+    </nav>
 
     <div class="notebook">
         <div class="binding" id="binding"></div>
