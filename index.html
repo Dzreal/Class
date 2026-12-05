@@ -92,15 +92,20 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
+    <!-- 统一视觉风格（在页面自身样式之后加载，用于覆盖外观） -->
+    <link rel="stylesheet" href="./theme.css">
 </head>
-<body>
+<body class="ui page-home">
 
     <header>
         <h1>帅哥的班级管理工具箱</h1>
+        <p class="subtitle">排座、日志、投票，一处搞定。</p>
     </header>
 
     <div class="container" id="toolsContainer">
         </div>
+
+    <footer>数据保存在本机浏览器与你的私有仓库中</footer>
 
     <script>
         // 工具列表固定写在这里：打开即显示，不再依赖 GitHub 接口扫描仓库，
@@ -128,7 +133,11 @@
             const description = document.createElement('p');
             description.textContent = data.desc;
 
-            card.append(icon, title, description);
+            const more = document.createElement('div');
+            more.className = 'more';
+            more.textContent = '打开';
+
+            card.append(icon, title, description, more);
             container.appendChild(card);
         });
     </script>
