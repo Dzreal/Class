@@ -514,6 +514,9 @@
         <button class="ui-localnav-btn" aria-label="打开云端同步与备份设置" onclick="openSettings()">云端同步</button>
     </nav>
 
+    <!-- 笔记本外面套一层“横向滚动框”：手机上在这个框里左右滑动看笔记本，
+         整个页面本身不变宽，顶部导航和“云端同步”按钮就一直留在屏幕里 -->
+    <div class="notebook-scroll">
     <div class="notebook">
         <div class="binding" id="binding"></div>
 
@@ -577,6 +580,7 @@
             </div>
         </div>
     </div>
+    </div><!-- /notebook-scroll -->
 
     <div id="tokenModal" class="modal hidden">
         <div class="modal-content">
