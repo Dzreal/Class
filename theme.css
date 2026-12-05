@@ -74,10 +74,14 @@ body.ui select, body.ui textarea {
     transition: border-color 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease);
     outline: none;
 }
-body.ui input:focus, body.ui select:focus, body.ui textarea:focus {
+/* 只给“要打字的输入框”和下拉框加蓝色焦点圈；
+   单选框、复选框用鼠标点完后不再留下蓝框（用键盘 Tab 选中时才显示细描边） */
+body.ui input:not([type="checkbox"]):not([type="radio"]):focus, body.ui select:focus, body.ui textarea:focus {
     border-color: var(--ui-accent) !important;
     box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.2) !important;
 }
+body.ui input[type="checkbox"], body.ui input[type="radio"] { box-shadow: none !important; outline: none; }
+body.ui input[type="checkbox"]:focus-visible, body.ui input[type="radio"]:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 /* 键盘操作时的焦点圈 */
 body.ui button:focus-visible, body.ui a:focus-visible, body.ui summary:focus-visible, body.ui label:focus-visible {
     outline: 2px solid var(--ui-accent); outline-offset: 2px;
