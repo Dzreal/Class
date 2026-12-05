@@ -3,13 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>班级排座系统</title>
 <script src="./vendor/xlsx.full.min.js"></script>
 <script src="./shared.js"></script>
 
-<link rel="stylesheet" href="https://unpkg.com/mobile-drag-drop@2.3.0/default.min.css">
-<script src="https://unpkg.com/mobile-drag-drop@2.3.0/index.min.js"></script>
     <style>
         body { 
             font-family: Roboto, 'Microsoft YaHei', sans-serif; 
@@ -64,6 +62,21 @@
         
         .btn-generate {
             grid-column: span 2; padding: 12px; background-color: #006a6a; color: white; font-weight: 500; border: none; border-radius: 9999px; cursor: pointer; font-size: 15px; transition: all 0.2s cubic-bezier(0.2, 0, 0, 1); display: flex; justify-content: center; align-items: center; margin-top: 8px;
+        }
+        .btn-generate.pending { background-color: #b25e00; }
+        .autosave-status { font-size: 13px; color: #44474e; }
+        .more-saves { width: 100%; }
+        .more-saves summary { cursor: pointer; color: #44474e; font-size: 14px; margin-bottom: 16px; }
+        .more-saves .controls-row { margin-bottom: 16px; }
+        /* 打印时只保留讲台、座位和门，方便张贴 */
+        @media print {
+            body { margin: 0; background: #fff; }
+            h1, .left-panel, .instruction-tip, .bottom-area, .top-right-btn, .modal,
+            .custom-box .handle, .custom-box .close-btn, .custom-box .move-btn { display: none !important; }
+            .main-container { display: block; }
+            .right-panel { box-shadow: none; padding: 0; overflow: visible; }
+            .seat.deleted { visibility: hidden; }
+            .student { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
         .btn-generate:hover { background-color: #004d4d; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transform: translateY(-1px);}
 
@@ -338,7 +351,7 @@
 
 <h1>班级排座系统</h1>
 
-<div class="main-container">
+<div class="main-container" id="main-container">
     <div class="left-panel">
         <div class="setup-box">
             <h2>⚙️ 班级座位设置</h2>
@@ -364,7 +377,7 @@
                         <option value="left">左</option><option value="right" selected>右</option>
                     </select>
                 </label>
-                <button class="btn-generate" onclick="generateLayout()">重新生成座位</button>
+                <button class="btn-generate" id="btn-generate" onclick="regenerateLayoutWithConfirm()">重新生成座位</button>
 
                 <div class="upload-area">
                     <label class="upload-label" for="file-upload">📁 导入学生名单（Excel/CSV）</label>
@@ -391,8 +404,9 @@
     <div class="right-panel">
         <div class="instruction-tip">
             💡 <b>操作提示</b>：
-            ① 在座位上 <b>右键单击(长按)</b> 隐藏作废；在废弃位置上 <b>双击(连按)</b> 恢复。
+            ① 在空座位上 <b>右键单击（手机长按）</b> 隐藏作废；在废弃位置上 <b>双击</b> 恢复。
             ② 手机端 <b>长按姓名 0.15 秒</b> 即可将其拖拽入座。
+            ③ 当前排座会 <b>自动保存在本机</b>，刷新页面不会丢失。
         </div>
         
         <div id="classroom-wrapper">
@@ -412,6 +426,13 @@
             </div>
 
             <div class="controls-row">
+                <button class="btn-export" onclick="window.print()">🖨️ 打印座位表</button>
+                <span id="autosave-status" class="autosave-status">已自动保存到本机</span>
+            </div>
+
+            <details class="more-saves">
+            <summary>更多保存方式（本地记录 / 文件）</summary>
+            <div class="controls-row">
                 <button class="btn-load" onclick="loadRecord('1')">读取本地记录 1</button>
                 <button class="btn-load" onclick="loadRecord('2')">读取本地记录 2</button>
                 <div class="save-group">
@@ -429,6 +450,7 @@
                 <label class="btn-import-label" for="file-import-record">📂 读取历史排座文件</label>
                 <input type="file" id="file-import-record" accept=".json" style="display:none">
             </div>
+            </details>
 
 
 
@@ -463,6 +485,7 @@
                     <select id="seatClassSelector" aria-label="选择当前班级" onchange="applySelectedSeatClass()" style="flex:1; min-width:0; padding:10px; border:1px solid #c2c7cf; border-radius:8px;">
                         <option value="">请先核实 Token</option>
                     </select>
+                    <button class="btn-github-load" id="reloadRosterBtn" onclick="reloadCurrentSeatRoster()" style="white-space:nowrap;">重新读取名单</button>
                 </div>
                 <div id="seatClassStatus" style="font-size:12px; color:#8e9196; margin-top:7px;">当前使用本地名单，不关联 GitHub 班级。</div>
             </div>
@@ -484,16 +507,8 @@
 </div>
 
 <script>
-    // === 手机端拖拽兼容（增加保护，防止无网络时阻塞整个脚本） ===
-    try {
-        if (typeof MobileDragDrop !== 'undefined') {
-            MobileDragDrop.polyfill({
-                holdToDrag: 100 // 长按100毫秒触发，防误触
-            });
-        }
-    } catch(err) {
-        console.warn('手机拖拽辅助库未加载。');
-    }
+    // 手机端拖拽只使用页面底部自带的触摸处理（长按 0.15 秒拿起学生）。
+    // 以前同时加载了第三方拖拽库，两套逻辑会让一次拖动被执行两次，现已移除。
 
     // === 变量声明（严格避免重复声明） ===
     let studentsData = [];
@@ -509,6 +524,14 @@
     let currentRosterRevision = 0;
     let currentSeatRecordPath = '';
     let verifiedGitHubToken = '';
+    // 当前教室实际使用的座位结构（只有点击“重新生成座位”后才会变化）。
+    let appliedLayoutConfig = null;
+    // 当前工作区自动保存在浏览器里，刷新或关闭页面后可以原样恢复。
+    const SEAT_WORKSPACE_KEY = 'classSeatWorkspace';
+    let workspaceSaveTimer = null;
+    let isWorkspaceAutoSaveReady = false;
+    // 拖动开始时先记下“拖动前”的样子，真正发生移动后才写入撤销记录。
+    let pendingDragBackup = null;
     
     let draggedElement = null;
     let activeBox = null, activeHandle = null, startX, startY, startRect;
@@ -540,15 +563,112 @@
         return `${directory}/${safeName}.json`;
     }
 
+    // 读取浏览器里保存的座位设置（尚未生成座位时也能拿到默认值）。
+    function getAppliedLayoutConfig() {
+        const base = appliedLayoutConfig || {
+            cols: document.getElementById('set-cols').value,
+            rows: document.getElementById('set-rows').value,
+            colsPerGroup: document.getElementById('set-colsPerGroup').value,
+            doorPos: document.getElementById('set-door').value
+        };
+        return { ...base, isMirrored };
+    }
+
+    // 下拉框改了但还没重新生成时，在按钮上提醒一下，避免以为已经生效。
+    function updateGenerateButtonHint() {
+        const button = document.getElementById('btn-generate');
+        if (!button || !appliedLayoutConfig) return;
+        const changed = ['cols', 'rows', 'colsPerGroup'].some(key => document.getElementById(`set-${key}`).value !== appliedLayoutConfig[key])
+            || document.getElementById('set-door').value !== appliedLayoutConfig.doorPos;
+        button.textContent = changed ? '设置已修改，点击生效' : '重新生成座位';
+        button.classList.toggle('pending', changed);
+    }
+
+    // 重新生成会把所有人放回名单；已经有人入座时先确认一次。
+    function regenerateLayoutWithConfirm() {
+        const seatedCount = document.querySelectorAll('.seat .student').length;
+        if (seatedCount > 0 && !confirm(`重新生成座位会把已入座的 ${seatedCount} 名学生放回名单（可以用“撤销上一步”恢复）。确定继续吗？`)) {
+            return;
+        }
+        generateLayout();
+    }
+
+    // === 当前工作区自动保存 ===
+    function saveSeatWorkspaceNow() {
+        if (!isWorkspaceAutoSaveReady) return;
+        clearTimeout(workspaceSaveTimer);
+        workspaceSaveTimer = null;
+        try {
+            const state = collectCurrentSeatState();
+            state.rosterRevision = currentRosterRevision;
+            state.seatRecordPath = currentSeatRecordPath;
+            localStorage.setItem(SEAT_WORKSPACE_KEY, JSON.stringify(state));
+            updateAutoSaveStatus('已自动保存到本机');
+        } catch (error) {
+            console.error('座位工作区自动保存失败', error);
+            updateAutoSaveStatus('⚠️ 本机空间不足，自动保存失败');
+        }
+    }
+
+    // 页面上任何变化都会触发这里；稍等片刻再统一保存，避免频繁写入。
+    function scheduleSeatWorkspaceSave() {
+        if (!isWorkspaceAutoSaveReady) return;
+        clearTimeout(workspaceSaveTimer);
+        workspaceSaveTimer = setTimeout(saveSeatWorkspaceNow, 400);
+    }
+
+    function updateAutoSaveStatus(text) {
+        const status = document.getElementById('autosave-status');
+        if (status) status.textContent = text;
+    }
+
+    function restoreSeatWorkspace() {
+        let workspace = null;
+        try {
+            workspace = JSON.parse(localStorage.getItem(SEAT_WORKSPACE_KEY) || 'null');
+        } catch (error) {
+            console.warn('座位工作区数据损坏，已忽略。', error);
+        }
+        if (!workspace || !Array.isArray(workspace.studentsData)) return false;
+        try {
+            applyImportedData(workspace, true);
+            currentRosterRevision = currentClassListFile ? (Number(workspace.rosterRevision) || 0) : 0;
+            currentSeatRecordPath = currentClassListFile ? String(workspace.seatRecordPath || '') : '';
+            return true;
+        } catch (error) {
+            console.warn('座位工作区无法恢复，已使用空白教室。', error);
+            generateLayout(true);
+            return false;
+        }
+    }
+
     window.onload = async function() {
         let savedToken = ClassTools.loadGitHubToken(['github_sync_token']);
         if(savedToken) {
             document.getElementById('github-token').value = savedToken;
         }
         setCurrentClassListFile(currentClassListFile);
+        restoreSeatWorkspace();
+
+        // 恢复完成后再开始监听变化，教室、名单和小组框的任何改动都会自动保存。
+        isWorkspaceAutoSaveReady = true;
+        const observer = new MutationObserver(scheduleSeatWorkspaceSave);
+        observer.observe(document.getElementById('main-container'), {
+            childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style']
+        });
+        window.addEventListener('pagehide', saveSeatWorkspaceNow);
+        saveSeatWorkspaceNow();
+
+        ['set-cols', 'set-rows', 'set-colsPerGroup', 'set-door'].forEach(id => {
+            document.getElementById(id).addEventListener('change', updateGenerateButtonHint);
+        });
+
         renderSeatBackupList();
         updateUndoButton();
         updateSeatRosterStatus();
+
+        // Token 已保存在本机时自动核实，不必每次打开页面都手动点击。
+        if (savedToken) verifyGitHubToken(true);
     };
 
     async function openSeatSettings() {
@@ -582,9 +702,9 @@
         return token;
     }
 
-    async function verifyGitHubToken() {
+    async function verifyGitHubToken(silent = false) {
         const token = document.getElementById('github-token').value.trim();
-        if (!token) { alert('请先输入 Token。'); return; }
+        if (!token) { if (!silent) alert('请先输入 Token。'); return; }
         const button = document.getElementById('verifyTokenBtn');
         const status = document.getElementById('tokenVerifyStatus');
         button.disabled = true;
@@ -600,8 +720,7 @@
             status.textContent = '✅ Token 已核实，可以访问 Class-Data。';
             status.style.color = '#187a3b';
             await refreshSeatClassSelector(true);
-            document.getElementById('seatClassSelector').value = '';
-            document.getElementById('seatRecordSelector').innerHTML = '<option value="">请先选择班级</option>';
+            await refreshSeatRecordSelector(true);
         } catch (error) {
             verifiedGitHubToken = '';
             status.textContent = '❌ ' + error.message;
@@ -713,7 +832,7 @@
             const latestRoster = await getGitHubJsonFile(token, currentClassListFile);
             const latestRosterRevision = ClassTools.normalizeStudentListDocument(latestRoster).updatedAt;
             if (latestRosterRevision !== currentRosterRevision) {
-                alert('班级名单已经更新，请重新选择当前班级后再保存座位。');
+                alert('班级名单已经在其他地方更新。请先点击“重新读取名单”，确认无误后再保存座位。');
                 return;
             }
         } catch (error) {
@@ -726,13 +845,7 @@
             updatedAt: Date.now(),
             classId: ClassTools.getClassNameFromRosterPath(currentClassListFile),
             rosterRevision: currentRosterRevision,
-            config: {
-                cols: document.getElementById('set-cols').value,
-                rows: document.getElementById('set-rows').value,
-                colsPerGroup: document.getElementById('set-colsPerGroup').value,
-                doorPos: document.getElementById('set-door').value,
-                isMirrored: isMirrored
-            },
+            config: getAppliedLayoutConfig(),
             deletedSeatIds: Array.from(document.querySelectorAll('.seat.deleted')).map(s => s.id),
             layout: {},
             boxesData: customBoxes.map(b => ({
@@ -857,7 +970,10 @@
 
     function applyCloudSeatData(seatData, skipSafetyBackup = false) {
         const classId = ClassTools.getClassNameFromRosterPath(currentClassListFile);
-        if (!classId || seatData.classId !== classId) throw new Error('座位数据与当前班级不一致');
+        // 关联班级的座位文件里只存“座位 → 学号”，必须先载入同一个班级的名单才能还原。
+        if (!classId || seatData.classId !== classId || studentsData.length === 0) {
+            throw new Error(`这份座位记录属于班级“${seatData.classId}”。请先点击右上角 ☰，在“选择班级”中选中该班级，再重新读取。`);
+        }
         return applyImportedData({
             ...seatData,
             classListFile: currentClassListFile,
@@ -959,7 +1075,7 @@
             const classDocument = ClassTools.normalizeStudentListDocument(cloudData, fileName.replace(/\.json$/i, ''));
             const rosterStudents = ClassTools.normalizeStudentList(classDocument.students);
             if (rosterStudents.length === 0) throw new Error('班级名单为空');
-            if (rosterStudents.some(student => !student.gender)) throw new Error('班级名单缺少性别，请在投票页重新导入完整名单');
+            if (rosterStudents.some(student => !student.gender)) throw new Error('班级名单缺少性别，请在本页重新导入包含“学号、姓名、性别”的名单并保存到该班级');
             if (!backupCurrentSeatState('切换班级前')) return;
             setCurrentClassListFile(filePath);
             currentRosterRevision = classDocument.updatedAt;
@@ -980,20 +1096,34 @@
         }
     }
 
-    async function loadCurrentRosterSilently(token) {
+    // 重新读取当前班级的最新名单，已经入座的同学保持原位。
+    // 用于“名单已在其他设备更新”的情况，不必先切换到别的班级再切回来。
+    async function reloadCurrentSeatRoster() {
+        const token = requireVerifiedToken();
+        if (!token) return;
+        const className = ClassTools.getClassNameFromRosterPath(currentClassListFile);
+        if (!className) { alert('当前没有关联 GitHub 班级，请先在下拉框中选择班级。'); return; }
+        const button = document.getElementById('reloadRosterBtn');
         try {
+            button.disabled = true;
+            button.textContent = '读取中...';
             const cloudData = await getGitHubJsonFile(token, currentClassListFile);
-            const classDocument = ClassTools.normalizeStudentListDocument(cloudData);
-            if (classDocument.students.length === 0) return;
-
+            const classDocument = ClassTools.normalizeStudentListDocument(cloudData, className);
             const rosterStudents = ClassTools.normalizeStudentList(classDocument.students);
-            if (rosterStudents.some(student => !student.gender)) return;
-            studentsData = rosterStudents;
+            if (rosterStudents.length === 0) throw new Error('班级名单为空');
+            if (rosterStudents.some(student => !student.gender)) throw new Error('班级名单缺少性别，请在本页重新导入完整名单');
+            if (!backupCurrentSeatState('重新读取名单前')) return;
+            const currentState = collectCurrentSeatState();
+            applyImportedData({ ...currentState, classListFile: currentClassListFile, studentsData: rosterStudents }, true);
             currentRosterRevision = classDocument.updatedAt;
-            currentSeatRecordPath = '';
-            renderStudents();
+            updateSeatRosterStatus();
+            await refreshSeatRecordSelector(true);
+            alert(`✅ 已读取“${className}”最新名单，共 ${rosterStudents.length} 人；已入座的同学保持原位。`);
         } catch (error) {
-            console.warn('当前学生名单暂时无法自动读取。', error);
+            alert('重新读取名单失败：' + error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = '重新读取名单';
         }
     }
 
@@ -1031,13 +1161,7 @@
             updatedAt: Date.now(),
             classListFile: currentClassListFile,
             studentsData: ClassTools.normalizeStudentList(studentsData),
-            config: {
-                cols: document.getElementById('set-cols').value,
-                rows: document.getElementById('set-rows').value,
-                colsPerGroup: document.getElementById('set-colsPerGroup').value,
-                doorPos: document.getElementById('set-door').value,
-                isMirrored
-            },
+            config: getAppliedLayoutConfig(),
             deletedSeatIds: Array.from(document.querySelectorAll('.seat.deleted')).map(seat => seat.id),
             layout,
             boxesData: customBoxes.map(box => ({
@@ -1487,16 +1611,14 @@
             confirmSeatInput(existingInput);
         }
 
-        // 如果座位上原本有人，先取出来放回池子
-        if (seat.children.length > 0 && !seat.querySelector('.seat-input')) {
-            const stu = seat.children[0];
-            const correctPool = stu.classList.contains('boy') ? poolBoys : poolGirls;
-            correctPool.appendChild(stu);
-            sortPool(correctPool);
+        // 先记下座位上原来的名字，用来预填输入框；
+        // 学生暂时留在原位，只有输入了别的名字时才会被换下来。
+        const originalStudent = seat.querySelector('.student');
+        const currentName = originalStudent ? originalStudent.innerText.trim() : '';
+        if (originalStudent) {
+            seat.dataset.originalStudentId = getStudentReference(originalStudent);
+            originalStudent.classList.add('hidden');
         }
-
-        const currentName = seat.innerText.trim();
-        seat.innerHTML = '';
         
         const input = document.createElement('input');
         input.type = 'text';
@@ -1538,7 +1660,33 @@
         const name = input.value.trim();
         input.remove();
 
+        // 输入框打开前座位上原本坐着的学生
+        const originalStudent = seat.querySelector('.student.hidden');
+        delete seat.dataset.originalStudentId;
+        const sendOriginalBackToPool = () => {
+            if (!originalStudent) return;
+            originalStudent.classList.remove('hidden');
+            const correctPool = originalStudent.classList.contains('boy') ? poolBoys : poolGirls;
+            correctPool.appendChild(originalStudent);
+            sortPool(correctPool);
+        };
+
+        // 名字没变（或只是点开看看）就保持原样。
+        if (originalStudent && (name === '' || name === originalStudent.innerText.trim())) {
+            originalStudent.classList.remove('hidden');
+            updatePoolCounts();
+            return;
+        }
         if (name === '') {
+            updatePoolCounts();
+            return;
+        }
+
+        // 同名学生无法靠输入名字区分，提示改用拖拽。
+        const sameNameCount = studentsData.filter(s => s.name === name).length;
+        if (sameNameCount > 1) {
+            if (originalStudent) originalStudent.classList.remove('hidden');
+            alert(`名单中有 ${sameNameCount} 位“${name}”，无法通过输入名字区分，请直接拖拽对应的学生。`);
             updatePoolCounts();
             return;
         }
@@ -1553,7 +1701,9 @@
                 stuDiv.dataset.studentId = studentInfo.id;
                 stuDiv.className = 'student ' + (studentInfo.gender === '男' ? 'boy' : 'girl');
             } else {
-                alert(`“${name}”不在当前班级名单中。请先到投票页的班级管理中更新名单。`);
+                if (originalStudent) originalStudent.classList.remove('hidden');
+                alert(`“${name}”不在当前名单中。请检查姓名，或重新导入名单后再试。`);
+                updatePoolCounts();
                 return;
             }
             stuDiv.draggable = true;
@@ -1562,7 +1712,8 @@
             stuDiv.ondragend = dragEnd;
         }
 
-        // 自动移动：appendChild 会自动将元素从原位置移除
+        // 原来坐在这里的学生回到名单；新学生入座（appendChild 会自动把他从原位置移走）。
+        sendOriginalBackToPool();
         seat.appendChild(stuDiv);
         
         updatePoolCounts();
@@ -1573,7 +1724,7 @@
     function findStudentDivByName(name) {
         const students = document.querySelectorAll('.student');
         for (let s of students) {
-            if (s.innerText.trim() === name) return s;
+            if (s.innerText.trim() === name && !s.classList.contains('hidden')) return s;
         }
         return null;
     }
@@ -1724,6 +1875,14 @@
         let rows = parseInt(document.getElementById('set-rows').value);
         let colsPerGroup = parseInt(document.getElementById('set-colsPerGroup').value);
         let doorPos = document.getElementById('set-door').value;
+        // 记住这次真正生成座位时使用的设置，保存记录时以它为准。
+        appliedLayoutConfig = {
+            cols: String(cols),
+            rows: String(rows),
+            colsPerGroup: String(colsPerGroup),
+            doorPos
+        };
+        updateGenerateButtonHint();
 
         resetAll(); 
         classroom.innerHTML = ''; 
@@ -1782,6 +1941,9 @@
 
                     seatDiv.oncontextmenu = function(e) {
                         e.preventDefault();
+                        // 手机上长按学生是在拖动，不应顺带把座位隐藏
+                        if (isTouchDragging || touchDragTarget || Date.now() - lastTouchDragAt < 800) return;
+                        if (this.classList.contains('deleted')) return;
                         if (!backupCurrentSeatState('隐藏座位前')) return;
                         if (this.children.length > 0) {
                             let stu = this.children[0];
@@ -1860,20 +2022,31 @@
         ClassTools.shuffleInPlace(boys);
         ClassTools.shuffleInPlace(girls);
 
+        // 男女人数不相等时，按比例把多出来的人均匀分散到整个教室，
+        // 而不是全部堆到最后几排；在比例允许的范围内仍尽量保持男女相间。
+        const totalBoys = boys.length;
+        const totalStudents = boys.length + girls.length;
+        let placedBoys = 0;
+        let placedCount = 0;
         allSeats.forEach(seat => {
+            if (boys.length === 0 && girls.length === 0) return;
             let r = parseInt(seat.dataset.row);
             let c = parseInt(seat.dataset.col);
-            let isEven = (r + c) % 2 === 0;
+            let preferBoy = (r + c) % 2 === 0;
 
-            let targetPool = isEven ? boys : girls;
-            let backupPool = isEven ? girls : boys; 
+            // 放完这个座位后，男生人数应接近的理想值
+            const idealBoys = (placedCount + 1) * totalBoys / totalStudents;
+            let takeBoy;
+            if (boys.length === 0) takeBoy = false;
+            else if (girls.length === 0) takeBoy = true;
+            else if (placedBoys + 1 > idealBoys + 1) takeBoy = false; // 男生已经偏多
+            else if (placedBoys < idealBoys - 1) takeBoy = true;      // 男生已经偏少
+            else takeBoy = preferBoy;
 
-            let stu = targetPool.pop();
-            if (!stu) stu = backupPool.pop(); 
-
-            if (stu) {
-                seat.appendChild(stu);
-            }
+            const stu = takeBoy ? boys.pop() : girls.pop();
+            if (takeBoy) placedBoys++;
+            placedCount++;
+            seat.appendChild(stu);
         });
 
         if (wasMirrored) toggleMirror(true);
@@ -1885,7 +2058,7 @@
         let wasMirrored = isMirrored;
         if (wasMirrored) toggleMirror(true);
 
-        let doorPos = document.getElementById('set-door').value;
+        let doorPos = getAppliedLayoutConfig().doorPos;
         let domGroups = Array.from(document.querySelectorAll('.group'));
         
         if (doorPos === 'right') domGroups.reverse();
@@ -1897,43 +2070,41 @@
             orderedSubgroups.push(...subs);
         });
 
-        let allSeats = [];
-        orderedSubgroups.forEach(sub => {
-            allSeats.push(...Array.from(sub.querySelectorAll('.seat:not(.deleted)')));
-        });
+        // 以“小组”为单位整体轮换：每个小组的同学搬到 S 型路线上的下一个小组。
+        // 有隐藏座位或最后一组只有一排时，按座位顺序依次填入，坐不下的人放到其他空位上。
+        const subgroupSeats = orderedSubgroups
+            .map(sub => Array.from(sub.querySelectorAll('.seat:not(.deleted)')))
+            .filter(seats => seats.length > 0);
 
-        if (allSeats.length === 0) {
+        if (subgroupSeats.length < 2) {
             if (wasMirrored) toggleMirror(true);
             return;
         }
 
-        let studentsInSeats = allSeats.map(s => s.children.length > 0 ? s.children[0] : null);
+        const studentsBySubgroup = subgroupSeats.map(seats => seats
+            .map(seat => seat.querySelector('.student'))
+            .filter(Boolean));
 
-        let colsPerGroup = parseInt(document.getElementById('set-colsPerGroup').value);
-        let rows = parseInt(document.getElementById('set-rows').value);
-        let rowsInStandardSub = rows >= 2 ? 2 : 1;
-        let shiftStep = colsPerGroup * rowsInStandardSub; 
-
-        let length = studentsInSeats.length;
-        shiftStep = shiftStep % length;
-        let shiftedStudents = [
-            ...studentsInSeats.slice(length - shiftStep),
-            ...studentsInSeats.slice(0, length - shiftStep)
-        ];
-
-        allSeats.forEach(s => {
-            if (s.children.length > 0) {
-                let stu = s.children[0];
-                let correctPool = stu.classList.contains('boy') ? poolBoys : poolGirls;
-                correctPool.appendChild(stu);
-            }
+        // 先把所有人请回名单，再按新小组入座
+        studentsBySubgroup.flat().forEach(stu => {
+            const correctPool = stu.classList.contains('boy') ? poolBoys : poolGirls;
+            correctPool.appendChild(stu);
         });
 
-        allSeats.forEach((s, i) => {
-            let stu = shiftedStudents[i];
-            if (stu !== null) {
-                s.appendChild(stu);
-            }
+        const overflow = [];
+        subgroupSeats.forEach((seats, index) => {
+            const fromIndex = (index - 1 + subgroupSeats.length) % subgroupSeats.length;
+            const incoming = studentsBySubgroup[fromIndex];
+            incoming.forEach((stu, seatIndex) => {
+                if (seats[seatIndex]) seats[seatIndex].appendChild(stu);
+                else overflow.push(stu);
+            });
+        });
+        // 坐不下的同学依次放进还空着的座位
+        const emptySeats = subgroupSeats.flat().filter(seat => !seat.querySelector('.student'));
+        overflow.forEach(stu => {
+            const seat = emptySeats.shift();
+            if (seat) seat.appendChild(stu);
         });
         
         sortPool(poolBoys);
@@ -1943,14 +2114,29 @@
         updatePoolCounts();
     }
 
+    // 拖动开始时只“暂存”拖动前的状态，真正放下并产生变化时才写入撤销记录，
+    // 避免拿起又放回原处也占用一步撤销。
+    function prepareDragBackup(reason) {
+        pendingDragBackup = studentsData.length > 0 ? { state: collectCurrentSeatState(), reason } : null;
+    }
+
+    function commitDragBackup() {
+        if (!pendingDragBackup) return true;
+        const { state, reason } = pendingDragBackup;
+        pendingDragBackup = null;
+        const result = seatBackupManager.snapshot(state, reason);
+        if (!result.ok) {
+            alert('⚠️ 本地存储空间不足，无法创建安全备份。为防止座位数据丢失，本次操作已经停止。');
+            return false;
+        }
+        renderSeatBackupList();
+        return true;
+    }
+
     function dragStart(e) {
         draggedElement = e.target;
-        if (e.target.classList.contains('student') && !backupCurrentSeatState('移动学生前')) {
-            e.preventDefault(); draggedElement = null; return;
-        }
-        if (e.target.id === 'rect-tool' && !backupCurrentSeatState('添加小组框前')) {
-            e.preventDefault(); draggedElement = null; return;
-        }
+        if (e.target.classList.contains('student')) prepareDragBackup('移动学生前');
+        if (e.target.id === 'rect-tool') prepareDragBackup('添加小组框前');
         setTimeout(() => { if (e.target.classList.contains('student')) e.target.classList.add('dragging'); }, 0);
         e.dataTransfer.effectAllowed = 'move';
     }
@@ -1982,7 +2168,7 @@
 
         if (draggedElement.id === 'rect-tool') {
             let targetSeat = e.target.closest('.seat:not(.deleted)');
-            if (targetSeat) {
+            if (targetSeat && commitDragBackup()) {
                 createCustomBox([targetSeat]); 
             }
             return; 
@@ -1996,6 +2182,9 @@
         if (!target) return;
 
         if (target.classList.contains('seat') && target.classList.contains('deleted')) return;
+        // 放回自己原来的位置不算一次操作
+        if (target === draggedElement || target === draggedElement.parentNode) return;
+        if (!commitDragBackup()) return;
 
         if (target.classList.contains('student') && target !== draggedElement) {
             let targetParent = target.parentNode;
@@ -2027,7 +2216,7 @@
         if (!draggedEl) return;
         if (draggedEl.id === 'rect-tool') {
             let targetSeat = target.closest('.seat:not(.deleted)');
-            if (targetSeat) {
+            if (targetSeat && commitDragBackup()) {
                 createCustomBox([targetSeat]); 
             }
             return; 
@@ -2045,6 +2234,9 @@
             let isGirl = draggedEl.classList.contains('girl');
             if ((pool.id === 'pool-boys' && isGirl) || (pool.id === 'pool-girls' && isBoy)) return;
         }
+        // 放回自己原来的位置不算一次操作
+        if (target === draggedEl || target === draggedEl.parentNode) return;
+        if (!commitDragBackup()) return;
 
         if (target.classList.contains('student') && target !== draggedEl) {
             let targetParent = target.parentNode;
@@ -2077,6 +2269,8 @@
     let ghostEl = null;
     let touchTimer = null;
     let isTouchDragging = false;
+    // 记录最近一次手机拖拽的时间：长按拖动时浏览器可能顺带弹出“右键菜单”，此时不能把座位隐藏。
+    let lastTouchDragAt = 0;
 
     document.addEventListener('touchstart', function(e) {
         let target = e.target.closest('.student') || e.target.closest('#rect-tool');
@@ -2087,13 +2281,9 @@
             draggedElement = target;
 
             touchTimer = setTimeout(() => {
-                const backupReason = target.classList.contains('student') ? '移动学生前' : '添加小组框前';
-                if (!backupCurrentSeatState(backupReason)) {
-                    touchDragTarget = null;
-                    draggedElement = null;
-                    return;
-                }
+                prepareDragBackup(target.classList.contains('student') ? '移动学生前' : '添加小组框前');
                 isTouchDragging = true;
+                lastTouchDragAt = Date.now();
                 target.style.opacity = '0.3'; 
                 
                 let rect = target.getBoundingClientRect();
@@ -2149,6 +2339,7 @@
             processDrop(dropTargetElement, touchDragTarget);
         }
         
+        if (isTouchDragging) lastTouchDragAt = Date.now();
         touchDragTarget = null;
         draggedElement = null;
         isTouchDragging = false;
@@ -2332,17 +2523,15 @@
 
     function saveRecord() {
         let slot = document.getElementById('save-slot').value;
+        if (studentsData.length === 0) { alert('当前没有学生数据，无需保存。'); return; }
+        if (localStorage.getItem('seat_history_' + slot) && !confirm(`本地记录 ${slot} 里已有内容，确定覆盖吗？`)) return;
+        localStorage.setItem('seat_roster_revision_' + slot, String(currentRosterRevision || 0));
 
         localStorage.setItem('seat_students_' + slot, JSON.stringify(ClassTools.normalizeStudentList(studentsData)));
         localStorage.setItem('seat_class_file_' + slot, currentClassListFile);
 
-        let config = {
-            cols: document.getElementById('set-cols').value,
-            rows: document.getElementById('set-rows').value,
-            colsPerGroup: document.getElementById('set-colsPerGroup').value,
-            doorPos: document.getElementById('set-door').value,
-            isMirrored: isMirrored
-        };
+        // 保存“实际已生成”的座位结构，而不是下拉框里尚未生效的新设置。
+        let config = getAppliedLayoutConfig();
         localStorage.setItem('seat_config_' + slot, JSON.stringify(config));
 
         let deletedSeatIds = Array.from(document.querySelectorAll('.seat.deleted')).map(s => s.id);
@@ -2379,19 +2568,19 @@
         
         if(!importedData.config) resetAll();
         
-        applyImportedData(importedData);
+        if (applyImportedData(importedData) !== false) {
+            // 同时恢复名单版本，避免读取另一个班的记录后误报“名单已更新”。
+            currentRosterRevision = currentClassListFile ? (Number(localStorage.getItem('seat_roster_revision_' + slot)) || 0) : 0;
+            currentSeatRecordPath = '';
+            updateSeatRosterStatus();
+        }
     }
 
     function exportToFile() {
         if (studentsData.length === 0) { alert('当前没有学生数据，无法导出！'); return; }
 
-        let config = {
-            cols: document.getElementById('set-cols').value,
-            rows: document.getElementById('set-rows').value,
-            colsPerGroup: document.getElementById('set-colsPerGroup').value,
-            doorPos: document.getElementById('set-door').value,
-            isMirrored: isMirrored
-        };
+        // 保存“实际已生成”的座位结构，而不是下拉框里尚未生效的新设置。
+        let config = getAppliedLayoutConfig();
 
         let deletedSeatIds = Array.from(document.querySelectorAll('.seat.deleted')).map(s => s.id);
 
@@ -2453,7 +2642,12 @@
                     alert('✅ 成功读取本地排座文件并完美还原现场！');
                 }
             } catch (err) {
-                alert('读取文件失败，请确保导入的是通过本系统生成的 `.json` 排座记录文件！');
+                // 文件格式错误和“班级不匹配”是两类问题，分别给出提示。
+                if (err instanceof SyntaxError) {
+                    alert('读取文件失败，请确保导入的是通过本系统生成的 .json 排座记录文件！');
+                } else {
+                    alert('读取文件失败：' + err.message);
+                }
             }
         };
         reader.readAsText(file);

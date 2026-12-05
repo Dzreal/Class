@@ -137,6 +137,9 @@
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 2000; }
         .modal-content { background: white; padding: 30px; border-radius: 12px; width: 80%; max-height: 80%; overflow-y: auto; color: #333; }
         .modal-close { float: right; cursor: pointer; font-size: 24px; font-weight: bold; }
+        .progress-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; gap: 10px; }
+        .progress-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .result-note { font-size: 13px; color: #444746; }
         .result-bar { background: #c2e7ff; height: 20px; border-radius: 10px; margin-top: 5px; transition: width 0.5s; }
     </style>
 </head>
@@ -154,14 +157,17 @@
             <div id="loginView">
                 <h2 style="text-align: center; margin-top: 0; color: #1f1f1f;">管理员权限验证</h2>
                 <input type="password" id="ghTokenLogin" placeholder="GitHub Token (新设备首次需填)" autocomplete="off" style="margin-bottom: 10px;" onchange="syncTokenAndCheck()">
-                <input type="password" id="adminPwd" placeholder="请输入管理员密码" autocomplete="off">
+                <input type="password" id="adminPwd" placeholder="请输入管理员密码" autocomplete="off" onkeydown="if (event.key === 'Enter') verifyPassword()">
                 <button class="action-btn" id="loginBtn" onclick="verifyPassword()">解锁配置区</button>
                 <p style="font-size: 12px; color: #444746; text-align: center;">个人设备配置锁；GitHub Token 才是云端访问凭证</p>
                 
                 <div id="bigScreenArea" class="hidden" style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed #c4c7c5;">
                     <h3 style="text-align: center; margin-top: 0; color: #0b57d0; font-size: 16px;">📊 免密大屏展示</h3>
+                    <select id="publicClassList" onchange="refreshPublicRecords()" style="background: #ffffff; color: #1f1f1f; border: 1px solid #c4c7c5;">
+                        <option value="">加载班级中...</option>
+                    </select>
                     <select id="publicRecordList" style="margin-bottom: 10px; background: #ffffff; color: #1f1f1f; border: 1px solid #c4c7c5;">
-                        <option value="">加载记录中...</option>
+                        <option value="">请先选择班级</option>
                     </select>
                     <button class="action-btn" style="background-color: #c2e7ff; color: #001d35;" onclick="showPublicVisualization()">在大屏可视化该记录</button>
                 </div>
@@ -176,7 +182,10 @@
                 <div class="config-section">
                     <h3>1. 选择班级名单</h3>
                     <p style="font-size: 13px; color:#444746; margin-bottom: 8px;">班级名单由座位页创建和更新；投票页只负责读取。</p>
-                    <select id="cloudClassList" onchange="applySelectedVoteClass()"><option value="">解锁后自动读取班级...</option></select>
+                    <div class="flex-row">
+                        <select id="cloudClassList" onchange="applySelectedVoteClass()" style="flex:1;"><option value="">解锁后自动读取班级...</option></select>
+                        <button class="action-btn secondary small-btn" id="reloadRosterBtn" onclick="reloadCurrentVoteRoster()" style="white-space:nowrap;">重新读取名单</button>
+                    </div>
 
                     <p id="cloudLoadStatus" style="font-size: 13px; color: #0b57d0; margin-top: 5px; margin-bottom: 0; font-weight: bold;"></p>
                     
@@ -228,6 +237,7 @@
                     </div>
 
                     <button class="action-btn" onclick="showVisualization()" style="margin-top: 15px;">📊 可视化当前结果</button>
+                    <button class="action-btn secondary" onclick="showVoteProgress()" style="margin-top: 10px;">📋 投票进度（谁已投 / 谁未投）</button>
                     <button class="action-btn" id="toggleBigScreenBtn" onclick="toggleBigScreen()" style="margin-top: 10px; background-color: #e1e3e1; color: #1f1f1f;">🔄 正在同步大屏状态...</button>
                     <button class="action-btn danger" onclick="clearLocalVotes()" style="margin-top: 10px;">清空本地投票 (不影响云端)</button>
                 </div>
@@ -239,7 +249,7 @@
     <div class="right-panel" id="rightPanel">
         <div class="vote-header">
             <h1 style="color: #1f1f1f; margin-top: 0;">班级投票系统</h1>
-            <p style="color: #444746; font-size: 18px;">请验证您的身份后完成投票，完成后将设备传给下一位同学。</p>
+            <p style="color: #444746; font-size: 18px;">请在下方选择自己的名字并完成投票，提交后把设备传给下一位同学。</p>
         </div>
 
         <div class="student-auth">
@@ -255,7 +265,15 @@
         <button class="action-btn submit-vote-btn hidden" id="submitBtn" onclick="submitVote()">确认提交并传给下一位</button>
     </div>
 
-    <div id="visualModal" class="modal hidden">
+    <div id="progressModal" class="modal hidden" onclick="if (event.target === this) closeVoteProgress()">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeVoteProgress()">&times;</span>
+            <h2 style="color: #1f1f1f;">投票进度</h2>
+            <div id="progressContent"></div>
+        </div>
+    </div>
+
+    <div id="visualModal" class="modal hidden" onclick="if (event.target === this) closeVisualization()">
         <div class="modal-content">
             <span class="modal-close" onclick="closeVisualization()">&times;</span>
             <h2 style="color: #1f1f1f;">投票结果统计</h2>
@@ -278,10 +296,16 @@
             return ClassTools.getClassDataPaths(className)?.votes || '';
         }
 
+        // 用投票内容生成一个“指纹”，判断当前投票是否已经保存到云端。
+        function getVotesSignature() {
+            return JSON.stringify({ questions: appData.questions, votes: appData.votes });
+        }
+
         function normalizeVoteData(source) {
             const safeSource = source && typeof source === 'object' ? source : {};
             return {
                 schemaVersion: 3,
+                savedSignature: typeof safeSource.savedSignature === 'string' ? safeSource.savedSignature : '',
                 updatedAt: Number(safeSource.updatedAt) || 0,
                 rosterRevision: Number(safeSource.rosterRevision) || 0,
                 classListFile: /^classes\/[^/]+\/roster\.json$/i.test(safeSource.classListFile || '') ? safeSource.classListFile : '',
@@ -475,6 +499,12 @@
             document.body.classList.toggle('sidebar-open'); 
             if (btn) btn.blur(); // 点击后主动释放焦点
 
+            // 收起侧栏时自动锁定配置区，防止老师忘记锁定后学生误操作。
+            if (!document.body.classList.contains('sidebar-open')
+                && document.getElementById('loginView').classList.contains('hidden')) {
+                lockConfig();
+            }
+
             if (document.body.classList.contains('sidebar-open') && !document.getElementById('loginView').classList.contains('hidden')) {
                 checkAndRenderBigScreenLogin();
             }
@@ -546,7 +576,7 @@
             const area = document.getElementById('bigScreenArea');
             if (state && state.enabled) {
                 area.classList.remove('hidden');
-                refreshPublicRecords();
+                await refreshPublicClasses();
             } else {
                 area.classList.add('hidden');
             }
@@ -589,10 +619,31 @@
             }
         }
 
+        // 大屏展示可以自己选择班级，新设备上也能直接使用。
+        async function refreshPublicClasses() {
+            const select = document.getElementById('publicClassList');
+            select.innerHTML = '<option value="">加载班级中...</option>';
+            const classes = await GitHub.listDirectories('classes');
+            select.innerHTML = '<option value="">请选择班级...</option>';
+            classes.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name; opt.innerText = name;
+                select.appendChild(opt);
+            });
+            const currentClassName = getCurrentClassName();
+            if (classes.includes(currentClassName)) select.value = currentClassName;
+            await refreshPublicRecords();
+        }
+
+        function getPublicVoteDirectory() {
+            const className = document.getElementById('publicClassList').value;
+            return ClassTools.getClassDataPaths(className)?.votes || '';
+        }
+
         async function refreshPublicRecords() {
             const select = document.getElementById('publicRecordList');
             select.innerHTML = '<option value="">获取记录中...</option>';
-            const directory = getCurrentVoteDirectory();
+            const directory = getPublicVoteDirectory();
             if (!directory) { select.innerHTML = '<option value="">请先选择班级</option>'; return; }
             const files = await GitHub.listFiles(directory);
             if (files.length === 0) {
@@ -613,11 +664,11 @@
             const fileName = document.getElementById('publicRecordList').value;
             if(!fileName) { alert('请先选择要展示的记录！'); return; }
             
-            const btn = document.querySelector('#bigScreenArea button');
+            const btn = document.querySelector('#bigScreenArea button.action-btn');
             const originalText = btn.innerText;
             btn.innerText = "记录拉取中..."; btn.disabled = true;
 
-            const data = await GitHub.getFile(`${getCurrentVoteDirectory()}/${fileName}`);
+            const data = await GitHub.getFile(`${getPublicVoteDirectory()}/${fileName}`);
             
             btn.innerText = originalText; btn.disabled = false;
 
@@ -689,6 +740,31 @@
             }
         }
 
+        // 重新读取当前班级的最新名单，已经投过的票全部保留。
+        async function reloadCurrentVoteRoster() {
+            const className = getCurrentClassName();
+            if (!className) { alert('请先选择班级。'); return; }
+            const button = document.getElementById('reloadRosterBtn');
+            button.disabled = true; button.innerText = '读取中...';
+            try {
+                const data = await GitHub.getFile(appData.classListFile);
+                const classDocument = ClassTools.normalizeStudentListDocument(data, className);
+                if (classDocument.students.length === 0) throw new Error('班级名单为空或读取失败');
+                appData = normalizeVoteData({
+                    ...appData,
+                    students: classDocument.students,
+                    rosterRevision: classDocument.updatedAt
+                });
+                saveToLocal(); updateClassStatus(); renderStudentDropdown();
+                document.getElementById('cloudLoadStatus').innerText = `当前班级：“${className}”，共 ${classDocument.students.length} 人`;
+                alert(`✅ 已读取“${className}”最新名单，共 ${classDocument.students.length} 人；已有投票全部保留。`);
+            } catch (error) {
+                alert('重新读取名单失败：' + error.message);
+            } finally {
+                button.disabled = false; button.innerText = '重新读取名单';
+            }
+        }
+
         function updateClassStatus() {
             const status = document.getElementById('classDataStatus');
             if (appData.students && appData.students.length > 0) {
@@ -735,6 +811,14 @@
 
             if (editingQuestionId) {
                 const q = appData.questions.find(q => q.id === editingQuestionId);
+                // 已经有人投过票时，修改题目可能让旧票失效，先说明影响。
+                if (q && appData.votes.length > 0) {
+                    const removedOptions = q.options.filter(option => !opts.includes(option));
+                    const warnings = [];
+                    if (removedOptions.length > 0) warnings.push(`被删除或改名的选项（${removedOptions.join('、')}）上已有的票将不再计入统计`);
+                    if (rule !== (q.rule || q.type) || limit !== (q.limit || 0)) warnings.push('已投的票是按旧规则选择的');
+                    if (warnings.length > 0 && !confirm(`已有 ${appData.votes.length} 人投票：\n· ${warnings.join('\n· ')}\n\n确定保存修改吗？`)) return;
+                }
                 if (q) { 
                     q.title = title; 
                     q.type = htmlType; 
@@ -777,7 +861,8 @@
         }
 
         function deleteSingleQuestion(qId) {
-            if (confirm("确定删除该题？统计时将被忽略。")) {
+            const voteHint = appData.votes.length > 0 ? `已有 ${appData.votes.length} 人回答过这道题，删除后这些答案不再统计。\n` : '';
+            if (confirm(`${voteHint}确定删除该题吗？`)) {
                 appData.questions = appData.questions.filter(q => q.id !== qId);
                 saveToLocal(); renderQuestionList(); renderVotingInterface();
                 if (editingQuestionId === qId) cancelEdit();
@@ -849,10 +934,13 @@
             if (!latestRoster) { alert('保存前无法确认最新班级名单，请检查网络后重试。'); return; }
             const latestRosterRevision = ClassTools.normalizeStudentListDocument(latestRoster).updatedAt;
             if (latestRosterRevision !== appData.rosterRevision) {
-                alert('班级名单已经更新，请重新选择当前班级后再保存投票记录。');
+                alert('班级名单已经在其他地方更新。请先点击“重新读取名单”，再保存投票记录。');
                 return;
             }
             
+            const recordPath = `${directory}/${name}.json`;
+            if (await GitHub.getSha(recordPath) && !confirm(`云端已经有名为“${name}”的投票记录，确定用当前结果覆盖它吗？`)) return;
+
             const voteRecord = {
                 schemaVersion: 3,
                 classId: getCurrentClassName(),
@@ -862,8 +950,10 @@
                 questions: appData.questions,
                 votes: appData.votes
             };
-            const success = await GitHub.saveFile(`${directory}/${name}.json`, voteRecord, `Save vote record ${name}`);
+            const success = await GitHub.saveFile(recordPath, voteRecord, `Save vote record ${name}`);
             if(success) {
+                appData.savedSignature = getVotesSignature();
+                saveToLocal();
                 alert('✅ 投票记录已保存到 GitHub！');
                 document.getElementById('recordName').value = '';
                 refreshCloudRecords();
@@ -889,7 +979,12 @@
         async function loadCloudRecord() {
             const fileName = document.getElementById('cloudRecordList').value;
             if(!fileName) { alert('请先选择要读取的记录'); return; }
+            if (appData.votes.length > 0 && appData.savedSignature !== getVotesSignature()
+                && !confirm(`当前工作区有 ${appData.votes.length} 条投票还没有保存到云端，读取记录会覆盖它们。\n确定继续吗？`)) {
+                return;
+            }
             const data = await GitHub.getFile(`${getCurrentVoteDirectory()}/${fileName}`);
+            if (!data) { alert('读取失败：记录不存在或网络异常，请稍后重试。'); return; }
             if(data && data.questions) { 
                 if (data.classId !== getCurrentClassName()) { alert('该记录不属于当前班级。'); return; }
                 appData = normalizeVoteData({
@@ -898,6 +993,7 @@
                     classListFile: appData.classListFile,
                     rosterRevision: appData.rosterRevision
                 });
+                appData.savedSignature = getVotesSignature();
                 saveToLocal(); updateClassStatus(); renderQuestionList(); renderVotingInterface();
                 renderStudentDropdown();
                 alert(`✅ 成功从云端恢复投票记录: ${fileName.replace('.json', '')}`);
@@ -934,6 +1030,10 @@
             }
         }
 
+        function getQuestionGroupName(question) {
+            return `q_${String(question.id).replace(/[^A-Za-z0-9_-]/g, '_')}`;
+        }
+
         function renderVotingInterface() {
             const area = document.getElementById('votingArea');
             const btn = document.getElementById('submitBtn');
@@ -945,11 +1045,18 @@
                 area.appendChild(emptyMessage);
                 btn.classList.add('hidden'); return;
             }
+            // 老师在学生答题时修改题目，重新渲染后保留学生已经勾选的选项。
+            const previousSelections = new Map();
+            area.querySelectorAll('input:checked').forEach(input => {
+                const key = input.dataset.questionId;
+                if (!previousSelections.has(key)) previousSelections.set(key, new Set());
+                previousSelections.get(key).add(input.value);
+            });
             btn.classList.remove('hidden'); area.innerHTML = '';
             appData.questions.forEach((q, index) => {
                 const rule = q.rule || q.type;
                 const limit = q.limit || 0;
-                const groupName = `name_q_${index}`;
+                const groupName = getQuestionGroupName(q);
                 const questionCard = document.createElement('div');
                 questionCard.className = 'question-card';
 
@@ -971,6 +1078,8 @@
                     input.id = inputId.replace(/[^A-Za-z0-9_-]/g, '_');
                     input.name = groupName;
                     input.value = String(opt);
+                    input.dataset.questionId = String(q.id);
+                    input.checked = Boolean(previousSelections.get(String(q.id))?.has(String(opt)));
                     label.htmlFor = input.id;
                     if (rule === 'max' || rule === 'exact') {
                         input.addEventListener('change', () => enforceCheckboxLimit(input, rule, limit, groupName));
@@ -1019,7 +1128,7 @@
                 const q = appData.questions[i];
                 const rule = q.rule || q.type;
                 const limit = q.limit || 0;
-                const inputs = document.querySelectorAll(`input[name="name_q_${i}"]:checked`);
+                const inputs = document.querySelectorAll(`input[name="${getQuestionGroupName(q)}"]:checked`);
                 const checkedCount = inputs.length;
 
                 // 防呆：必须做题
@@ -1056,6 +1165,66 @@
             renderStudentDropdown(); 
         }
 
+        // --- 投票进度：谁已投、谁未投，并可撤销某个人的投票 ---
+        function showVoteProgress() {
+            const content = document.getElementById('progressContent');
+            content.innerHTML = '';
+            if (!appData.students.length) {
+                content.textContent = '请先选择班级。';
+            } else {
+                const votedIds = new Set(appData.votes.map(vote => String(vote.studentId)));
+                const voted = appData.votes.slice().sort((a, b) => b.timestamp - a.timestamp);
+                const unvoted = appData.students.filter(student => !votedIds.has(String(student.id)));
+
+                const summary = document.createElement('p');
+                summary.textContent = `已投 ${voted.length} 人，未投 ${unvoted.length} 人。`;
+                content.appendChild(summary);
+
+                const columns = document.createElement('div');
+                columns.className = 'progress-columns';
+                const votedColumn = document.createElement('div');
+                const unvotedColumn = document.createElement('div');
+                votedColumn.innerHTML = '<h3>已投票（最近的在上）</h3>';
+                unvotedColumn.innerHTML = '<h3>未投票</h3>';
+
+                voted.forEach(vote => {
+                    const row = document.createElement('div');
+                    row.className = 'progress-row';
+                    const label = document.createElement('span');
+                    const time = vote.timestamp ? new Date(vote.timestamp).toLocaleTimeString('zh-CN', { hour12: false }) : '';
+                    label.textContent = `${vote.studentId} ${vote.studentName}  ${time}`;
+                    const button = document.createElement('button');
+                    button.className = 'action-btn danger small-btn';
+                    button.textContent = '撤销';
+                    button.addEventListener('click', () => deleteSingleVote(vote.studentId));
+                    row.append(label, button);
+                    votedColumn.appendChild(row);
+                });
+                unvoted.forEach(student => {
+                    const row = document.createElement('div');
+                    row.className = 'progress-row';
+                    row.textContent = `${student.id} ${student.name}`;
+                    unvotedColumn.appendChild(row);
+                });
+                columns.append(votedColumn, unvotedColumn);
+                content.appendChild(columns);
+            }
+            document.getElementById('progressModal').classList.remove('hidden');
+        }
+
+        function closeVoteProgress() { document.getElementById('progressModal').classList.add('hidden'); }
+
+        // 撤销某位同学的投票（比如投错了），他可以重新投一次。
+        function deleteSingleVote(studentId) {
+            const vote = appData.votes.find(item => String(item.studentId) === String(studentId));
+            if (!vote) return;
+            if (!confirm(`确定撤销 ${vote.studentName} 的投票吗？撤销后他可以重新投票。`)) return;
+            appData.votes = appData.votes.filter(item => String(item.studentId) !== String(studentId));
+            saveToLocal();
+            renderStudentDropdown();
+            showVoteProgress();
+        }
+
         // --- 可视化 ---
         function showVisualization() {
             if (appData.questions.length === 0) { alert("当前没有题目数据。"); return; }
@@ -1090,8 +1259,16 @@
                         if (counts.has(key)) counts.set(key, counts.get(key) + 1);
                     });
                 });
-                q.options.forEach(opt => {
-                    const option = String(opt);
+                if (q.type !== 'radio') {
+                    const note = document.createElement('p');
+                    note.className = 'result-note';
+                    note.textContent = '多选题：百分比 = 选择该项的人数 ÷ 投票人数，各项相加可能超过 100%。';
+                    questionResult.appendChild(note);
+                }
+                // 按票数从高到低排列，票数相同时保持原来的选项顺序。
+                const sortedOptions = q.options.map((opt, order) => ({ option: String(opt), order }))
+                    .sort((a, b) => (counts.get(b.option) || 0) - (counts.get(a.option) || 0) || a.order - b.order);
+                sortedOptions.forEach(({ option }) => {
                     const count = counts.get(option) || 0;
                     const percent = dataObj.votes.length === 0 ? 0 : Math.round((count / dataObj.votes.length) * 100);
                     const row = document.createElement('div');
