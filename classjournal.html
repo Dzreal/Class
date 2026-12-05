@@ -10,15 +10,15 @@
         :root {
             --paper-color: #ffffff;
             --page-bg: #fffdfa; /* 暖白纸张色 */
-            --line-color: #e1e2e8;
+            --line-color: #e8e8ed;
             --ruled-line: rgba(0, 97, 164, 0.08); /* 极淡的 MD3 蓝色横线 */
             --margin-line: #ffdad6; /* 经典的边距红线 */
-            --text-color: #1a1c1e;
-            --theme-color: #0061a4; 
-            --highlight-color: #c2e7ff; 
+            --text-color: #1d1d1f;
+            --theme-color: #0066cc; 
+            --highlight-color: #e8e8ed; 
             --bg-color: #dee2eb; /* 更加深邃的背景色，突出本子 */
-            --surface-variant: #f0f2f5;
-            --on-surface-variant: #44474e;
+            --surface-variant: #f5f5f7;
+            --on-surface-variant: #6e6e73;
             --line-height: 40px; /* 使用固定像素确保对齐更精准 */
             --font-size: 18px; /* 恢复较大的字号 */
         }
@@ -184,11 +184,11 @@
         .history-item.active {
             background: var(--highlight-color);
             border-color: var(--theme-color);
-            color: #001d35;
+            color: #1d1d1f;
         }
 
         .history-item.active .history-item-header {
-            color: #001d35;
+            color: #1d1d1f;
         }
 
         /* 云端配置区 */
@@ -236,7 +236,7 @@
 
         .btn-pull {
             margin-top: 8px;
-            background-color: #ba1a1a; 
+            background-color: #e30000; 
             color: white;
             padding: 10px 16px;
             font-size: 14px;
@@ -432,13 +432,13 @@
         }
 
         .btn-save { background-color: var(--theme-color); color: white; }
-        .btn-save:hover { background-color: #004d84; box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+        .btn-save:hover { background-color: #0058b0; box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
 
         .btn-export { background-color: #d3e3fd; color: #041e49; } /* MD3 Secondary/Tonal */
         .btn-export:hover { background-color: #b4cff9; box-shadow: 0 4px 8px rgba(0,0,0,0.08); }
-        .btn-delete { background-color: transparent; color: #ba1a1a; }
+        .btn-delete { background-color: transparent; color: #e30000; }
         .btn-delete:hover { background-color: #ffdad6; }
-        .btn-neutral { background-color: #0061a4 !important; }
+        .btn-neutral { background-color: #0066cc !important; }
 
         .status-msg {
             font-size: 14px;
@@ -448,14 +448,14 @@
 
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #c2c7cf; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #8e9196; }
+        ::-webkit-scrollbar-thumb { background: #d2d2d7; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #86868b; }
 
         /* === Token 弹窗样式 === */
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 2000; }
         .modal-content { background: white; padding: 30px; border-radius: 20px; width: 90%; max-width: 400px; color: #333; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.15); }
         .modal-close { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 28px; line-height: 1; color: #666; transition: color 0.2s; user-select: none; }
-        .modal-close:hover { color: #1a1c1e; }
+        .modal-close:hover { color: #1d1d1f; }
         .hidden { display: none !important; }
 
         .top-left-btn {
@@ -463,10 +463,10 @@
             top: 20px;
             left: 20px;
             background: #ffffff;
-            border: 1px solid #e1e2e8;
+            border: 1px solid #e8e8ed;
             font-size: 22px;
             cursor: pointer;
-            color: #444746;
+            color: #6e6e73;
             z-index: 1000;
             padding: 8px 12px;
             border-radius: 12px;
@@ -476,7 +476,7 @@
             align-items: center;
             justify-content: center;
         }
-        .top-left-btn:hover { background: #f0f2f5; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .top-left-btn:hover { background: #f5f5f7; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 
         /* ========================================= */
         /* 📱 手机端/小屏幕自适应适配 */
@@ -521,7 +521,8 @@
             <h2>日志目录</h2>
             
             <div class="search-box">
-                <span class="search-icon">🔍</span>
+                <!-- 放大镜图标（线条风格 SVG，代替表情符号） -->
+                <span class="search-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
                 <input type="text" id="searchInput" placeholder="支持多关键字同排搜索（空格隔开）...">
             </div>
 
@@ -550,19 +551,20 @@
             
             <div class="split-editors">
                 <div class="editor-section">
-                    <div class="section-emoji">😃</div>
+                    <!-- 区块标题：用文字代替表情图标，导出 TXT 的格式不受影响 -->
+                    <div class="section-emoji section-label">良好表现与事务</div>
                     <textarea class="editor" id="editorGood"></textarea>
                 </div>
                 
                 <div class="editor-section">
-                    <div class="section-emoji">🙄</div>
+                    <div class="section-emoji section-label">需改进与糟心事</div>
                     <textarea class="editor" id="editorBad"></textarea>
                 </div>
             </div>
             
             <div class="actions">
                 <div style="display:flex; align-items:center;">
-                    <button class="action-btn btn-save" id="btnSync">☁️ 同步到云端</button>
+                    <button class="action-btn btn-save" id="btnSync">同步到云端</button>
                     <span class="status-msg" id="statusMsg"></span>
                 </div>
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end;">
@@ -580,20 +582,20 @@
         <div class="modal-content">
             <span class="modal-close" onclick="closeSettings()">&times;</span>
             <div class="github-settings" style="margin-top:0; padding:0; background:transparent; border-radius:0;">
-                <strong style="font-size: 18px; color: #1a1c1e; margin-bottom: 15px; display: block;">⚙️ 云端私有库同步配置</strong>
+                <strong style="font-size: 18px; color: #1d1d1f; margin-bottom: 15px; display: block;">云端私有库同步配置</strong>
                 <label style="margin-top:8px;">访问令牌 (Token):</label>
                 <div style="display:flex; gap:8px;">
                     <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" oninput="markJournalTokenUnverified()" style="flex:1; min-width:0;">
                     <button class="btn-pull btn-neutral" id="btnVerifyToken" onclick="verifyJournalToken()" style="width:auto; margin:0; white-space:nowrap;">核实 Token</button>
                 </div>
-                <div id="journalTokenStatus" style="font-size:12px; color:#8e9196; margin:8px 0 16px; text-align:center;">请先核实 Token。</div>
+                <div id="journalTokenStatus" style="font-size:12px; color:#86868b; margin:8px 0 16px; text-align:center;">请先核实 Token。</div>
                 <label>选择班级:</label>
                 <select id="journalClassSelector" onchange="applySelectedJournalClass()">
                     <option value="">请先核实 Token</option>
                 </select>
-                <button class="btn-pull btn-neutral" id="btnPull" style="margin-top: 20px;">⬇️ 从云端读取并合并</button>
-                <button class="btn-push" id="btnPushCloud" style="margin-top: 10px;">☁️ 合并并上传到云端</button>
-                <div style="font-size:12px; color:#8e9196; margin-top:10px; line-height:1.6;">本机内容会随时自动保存。两边内容不一致的日期会先列出来，确认后才会合并。</div>
+                <button class="btn-pull btn-neutral" id="btnPull" style="margin-top: 20px;">从云端读取并合并</button>
+                <button class="btn-push" id="btnPushCloud" style="margin-top: 10px;">合并并上传到云端</button>
+                <div style="font-size:12px; color:#86868b; margin-top:10px; line-height:1.6;">本机内容会随时自动保存。两边内容不一致的日期会先列出来，确认后才会合并。</div>
             </div>
         </div>
     </div>
@@ -739,7 +741,7 @@
                         if (keywords.every(kw => line.toLowerCase().includes(kw))) {
                             isMatch = true;
                             matchLine = line;
-                            emojiPrefix = '😃';
+                            emojiPrefix = '';
                             break;
                         }
                     }
@@ -750,7 +752,7 @@
                             if (keywords.every(kw => line.toLowerCase().includes(kw))) {
                                 isMatch = true;
                                 matchLine = line;
-                                emojiPrefix = '🙄';
+                                emojiPrefix = '待改进：';
                                 break;
                             }
                         }
@@ -763,17 +765,17 @@
                     const combinedRegex = new RegExp(`(${escapedKeywords.join('|')})`, 'gi');
                     highlightedLine = highlightedLine.replace(combinedRegex, '<span class="highlight">$1</span>');
                     
-                    snippetHtml = `<div class="history-snippet">${emojiPrefix} ${highlightedLine}</div>`;
+                    snippetHtml = `<div class="history-snippet">${emojiPrefix}${highlightedLine}</div>`;
                 } else {
                     let previewText = cGood.replace(/• |\n/g, ' ').trim();
-                    let emojiPrefix = '😃';
+                    let emojiPrefix = '';
                     if (!previewText) {
                         previewText = cBad.replace(/• |\n/g, ' ').trim();
-                        emojiPrefix = '🙄';
+                        emojiPrefix = '待改进：';
                     }
                     if (previewText) {
                         const shortText = previewText.length > 18 ? `${previewText.substring(0, 18)}…` : previewText;
-                        snippetHtml = `<div class="history-snippet">${emojiPrefix} ${escapeHtml(shortText)}</div>`;
+                        snippetHtml = `<div class="history-snippet">${emojiPrefix}${escapeHtml(shortText)}</div>`;
                     }
                 }
 
@@ -923,7 +925,7 @@
             } catch (error) {
                 console.error('班级日志本地保存失败。', error);
                 if (!hasShownLocalSaveError) {
-                    alert('⚠️ 浏览器本地空间不足，日志未能继续自动保存。请先导出或同步重要数据。');
+                    alert('浏览器本地空间不足，日志未能继续自动保存。请先导出或同步重要数据。');
                     hasShownLocalSaveError = true;
                 }
                 return false;
@@ -1053,7 +1055,7 @@
             verifiedJournalToken = '';
             const status = document.getElementById('journalTokenStatus');
             status.textContent = 'Token 已变更，请重新核实。';
-            status.style.color = '#8e9196';
+            status.style.color = '#86868b';
             document.getElementById('journalClassSelector').innerHTML = '<option value="">请先核实 Token</option>';
         }
 
@@ -1072,13 +1074,13 @@
                 if (!response.ok) throw new Error('Token 无效或无权访问 Class-Data');
                 verifiedJournalToken = token;
                 saveGitHubConfig();
-                status.textContent = '✅ Token 已核实，可以访问 Class-Data。';
+                status.textContent = 'Token 已核实，可以访问 Class-Data。';
                 status.style.color = '#187a3b';
                 await refreshJournalClasses();
             } catch (error) {
                 verifiedJournalToken = '';
-                status.textContent = '❌ ' + error.message;
-                status.style.color = '#b3261e';
+                status.textContent = '' + error.message;
+                status.style.color = '#e30000';
             } finally {
                 button.disabled = false;
                 button.textContent = '核实 Token';
@@ -1117,7 +1119,7 @@
         function updateSyncButton() {
             const button = document.getElementById('btnSync');
             if (!button) return;
-            button.textContent = currentJournalClass ? `☁️ 同步到云端（${currentJournalClass}）` : '☁️ 同步到云端';
+            button.textContent = currentJournalClass ? `同步到云端（${currentJournalClass}）` : '同步到云端';
         }
 
         function applySelectedJournalClass() {
@@ -1201,7 +1203,7 @@
                     renderHistoryList();
                     ensureLogExists(currentDateStr);
                     loadLog(currentDateStr);
-                    alert('✅ 已从云端读取并与本机合并。');
+                    alert('已从云端读取并与本机合并。');
                     showStatus('读取完成');
                 } else if (getRes.status === 404) {
                     alert('这个班级还没有云端日志。写好后点击“同步到云端”即可创建。');
@@ -1291,7 +1293,7 @@
                 const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(bodyData) });
 
                 if (putRes.status === 200 || putRes.status === 201) {
-                    showStatus('✅ 成功合并并同步至云端!');
+                    showStatus('成功合并并同步至云端!');
                     // 重新渲染当前查看的日志，以免合并云端数据后没显示出来
                     loadLog(currentDateStr);
                 } else {
@@ -1400,14 +1402,14 @@
                 const blocks = text.split(/\n*={10,}\n*/).filter(block => block.trim());
                 const parsed = blocks.map(parseLogText);
                 if (parsed.length === 0 || parsed.some(item => !item)) {
-                    alert("❌ 导入失败：文件格式不符合班级纪要的标准导出格式！");
+                    alert("导入失败：文件格式不符合班级纪要的标准导出格式！");
                     return;
                 }
 
                 // 文件里写了日期就导入到那一天；没写日期的单篇导入到当前打开的日期。
                 const targets = parsed.map(item => ({ ...item, date: item.date || (parsed.length === 1 ? currentDateStr : '') }));
                 if (targets.some(item => !item.date)) {
-                    alert('❌ 导入失败：多天合并的文件中，每一篇都需要包含“日期”。');
+                    alert('导入失败：多天合并的文件中，每一篇都需要包含“日期”。');
                     return;
                 }
                 const overwriteDates = targets.filter(item => logsData[item.date] && !logsData[item.date].deleted && !isBlankLog(logsData[item.date])).map(item => item.date);
@@ -1428,7 +1430,7 @@
                 saveToLocal();
                 renderHistoryList();
                 loadLog(targets.length === 1 ? targets[0].date : currentDateStr);
-                alert(targets.length === 1 ? `✅ 已导入 ${targets[0].date} 的日志！` : `✅ 已导入 ${targets.length} 天的日志！`);
+                alert(targets.length === 1 ? `已导入 ${targets[0].date} 的日志！` : `已导入 ${targets.length} 天的日志！`);
             };
             reader.readAsText(file);
             e.target.value = ''; 
