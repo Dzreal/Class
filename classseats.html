@@ -417,6 +417,8 @@
             ③ 当前排座会 <b>自动保存在本机</b>，刷新页面不会丢失。
         </div>
         
+        <!-- 只在打印时显示的标题：班级名 + 打印日期（屏幕上看不到） -->
+        <div class="print-title" id="printTitle" aria-hidden="true"></div>
         <div id="classroom-wrapper">
             <div class="blackboard">讲台 / 黑板</div>
             <div id="classroom"></div>
@@ -434,7 +436,7 @@
             </div>
 
             <div class="controls-row">
-                <button class="btn-export" onclick="window.print()">打印座位表</button>
+                <button class="btn-export" onclick="printSeatChart()">打印座位表</button>
                 <span id="autosave-status" class="autosave-status">已自动保存到本机</span>
             </div>
 
@@ -649,6 +651,33 @@
             return false;
         }
     }
+
+    // ===================== 打印座位表 =====================
+    // 打印时只输出“黑板 + 座位”这一块，页面上的按钮、导航、浏览器插件加进来的图标都不会被打出来。
+    // 座位很多、一页放不下时，会自动按比例缩小，保证整张座位表在一页纸上。
+    function preparePrintLayout() {
+        const title = document.getElementById('printTitle');
+        const className = ClassTools.getClassNameFromRosterPath(currentClassListFile);
+        const today = new Date();
+        const dateText = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+        title.textContent = `${className ? className + ' ' : ''}座位表 · ${dateText}`;
+
+        // A4 横向打印区域约 1040×700 像素（四周留 10mm 边距）：
+        // 座位少时最多放大到 1.5 倍，方便张贴时看清；座位多时按比例缩小到一页放得下
+        const wrapper = document.getElementById('classroom-wrapper');
+        wrapper.style.removeProperty('--print-scale');
+        const classroom = document.getElementById('classroom');
+        const width = Math.max(classroom.scrollWidth, 1);
+        const height = Math.max(wrapper.scrollHeight, 1);
+        const scale = Math.min(1.5, 1000 / width, 640 / height);
+        wrapper.style.setProperty('--print-scale', scale.toFixed(3));
+    }
+    function printSeatChart() {
+        preparePrintLayout();
+        window.print();
+    }
+    // 用浏览器菜单或 Ctrl+P 打印时也同样处理
+    window.addEventListener('beforeprint', preparePrintLayout);
 
     window.onload = async function() {
         let savedToken = ClassTools.loadGitHubToken(['github_sync_token']);
