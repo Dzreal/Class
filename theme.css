@@ -277,10 +277,31 @@ body.page-seats #tokenModal .github-sync-area > div:first-child { color: var(--u
 body.page-seats #tokenModal .github-sync-area input[type="password"] { padding: 10px 12px !important; border-radius: var(--ui-radius) !important; }
 body.page-seats #tokenModal #tokenVerifyStatus { text-align: left !important; }
 @media (max-width: 800px) { body.page-seats { padding: 0 12px 32px; } }
+/* 打印标题平时不显示 */
+.print-title { display: none; }
+
+/* ---------- 打印座位表：只打印“标题 + 黑板 + 座位”，A4 横向一页 ---------- */
 @media print {
-    .ui-localnav, .ui-pagehead p { display: none !important; }
-    .ui-pagehead { padding: 0 0 16px; }
-    body.page-seats { padding: 0; }
+    @page { size: A4 landscape; margin: 10mm; }
+    html, body.page-seats { background: #fff !important; }
+    body.page-seats { padding: 0 !important; margin: 0 !important; }
+    /* 浏览器插件常往页面里塞按钮、图标，这里把 body 以外和无关的东西统统藏起来 */
+    html > :not(head):not(body), body.page-seats > :not(#main-container) { display: none !important; }
+    body.page-seats .left-panel, body.page-seats .instruction-tip, body.page-seats .bottom-area,
+    body.page-seats .modal, body.page-seats .ui-localnav, body.page-seats .ui-pagehead { display: none !important; }
+    body.page-seats .main-container { display: block !important; max-width: none !important; margin: 0 !important; }
+    body.page-seats .right-panel { padding: 0 !important; border-radius: 0 !important; overflow: visible !important; position: static !important; height: auto !important; }
+    body.page-seats .print-title { display: block !important; text-align: center; font-size: 18px; font-weight: 600; color: #1d1d1f; margin: 0 0 12px; }
+    /* 按 JS 算好的比例缩放，保证一页放得下 */
+    body.page-seats .right-panel { text-align: center; }
+    body.page-seats #classroom-wrapper { display: inline-flex !important; min-width: 0 !important; width: fit-content !important; overflow: visible !important; zoom: var(--print-scale, 1); }
+    body.page-seats .group { background: #fff !important; }
+    body.page-seats .seat { border-color: #c7c7cc !important; }
+    body.page-seats .seat.deleted { visibility: hidden; }
+    /* 小组框上的拖动、删除小按钮不打印，小组框颜色保留 */
+    body.page-seats .custom-box .handle, body.page-seats .custom-box .close-btn, body.page-seats .custom-box .move-btn,
+    body.page-seats .custom-box button { display: none !important; }
+    body.page-seats .student, body.page-seats .blackboard, body.page-seats .custom-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* =====================================================================
