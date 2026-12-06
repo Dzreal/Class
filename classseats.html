@@ -155,7 +155,7 @@
             gap: 30px; 
             position: relative; 
             margin: 0 auto; /* 居中 */
-            padding: 0 80px; /* 预留门的位置 */
+            padding: 0; /* 前门已去掉，不再需要两侧留空 */
             width: fit-content;
         }
 
@@ -326,7 +326,7 @@
             }
             #classroom {
                 justify-content: flex-start;
-                margin: 0 60px;
+                margin: 0; /* 前门已去掉，不再需要两侧留空 */
             }
             
             .list-box { 
@@ -381,11 +381,10 @@
                         <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
                     </select>
                 </label>
-                <label>前门位置：
-                    <select id="set-door">
-                        <option value="left">左</option><option value="right" selected>右</option>
-                    </select>
-                </label>
+                <!-- 前门已不在页面上显示（黑板就能看出方向）。
+                     这里保留一个隐藏值，只用来决定“列数除不尽时，少的那一组放在哪边”，
+                     这样以前保存的排座记录读回来时，小组排法和原来完全一样。 -->
+                <input type="hidden" id="set-door" value="right">
                 <button class="btn-generate" id="btn-generate" onclick="regenerateLayoutWithConfirm()">重新生成座位</button>
 
                 <div class="upload-area">
@@ -1976,10 +1975,7 @@
             classroom.appendChild(groupDiv);
         }
 
-        let doorDiv = document.createElement('div');
-        doorDiv.className = 'door ' + doorPos;
-        doorDiv.innerText = '前门';
-        classroom.appendChild(doorDiv);
+        // 不再在教室里画“前门”，黑板已经足够表示前方。
 
         classroom.offsetHeight; 
         
