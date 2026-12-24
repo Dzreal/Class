@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+    <title>作业登记</title>
+    <link rel="stylesheet" href="./theme.css">
+    <script src="./shared.js"></script>
+<style>
+/* 颜色、圆角沿用班级工具箱的 theme.css：白、浅灰、近黑，蓝色只给“当前要点的东西” */
+:root{color-scheme:light;--bg:var(--ui-bg);--card:var(--ui-surface);--fill:var(--ui-fill);--fill2:var(--ui-fill-hover);--ink:var(--ui-text);--ink2:var(--ui-text-2);--line:var(--ui-line);--hair:var(--ui-hairline);--blue:var(--ui-accent);--red:#d70015;--r:var(--ui-radius);--font:var(--ui-font)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.btn{min-height:44px;padding:0 16px;border-radius:var(--r);background:var(--fill);font-size:15px;white-space:nowrap;transition:transform .12s}
+.btn.main{background:var(--blue);color:#fff}
+.btn.text{background:none;color:#06c;padding:0 8px}
+.btn.danger{background:none;color:var(--red);padding:0 8px}
+.btn:active,.key:active{transform:scale(.97)}
+.btn:disabled{opacity:.42;cursor:default}
+.seg{display:inline-flex;background:var(--fill);border-radius:var(--r);padding:2px}
+.seg button{min-height:40px;padding:0 14px;border-radius:8px;font-size:15px;color:var(--ink2);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+
+/* ---------- 作业列表 ---------- */
+.home{max-width:980px;margin:0 auto;padding:56px 24px 64px}
+.home h1{font-size:clamp(32px,4.4vw,48px);line-height:1.08}
+.home .cls{margin-top:16px;color:var(--ink2);display:flex;align-items:center;gap:12px}
+.empty{color:var(--ink2);font-size:16px}
+.home h2{font-size:21px;margin:40px 0 12px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.top .btn{min-height:48px;padding:0 22px;font-size:17px;flex:none}
+.opts{display:grid;gap:8px;margin-top:8px}
+.opts button{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:52px;padding:8px 14px;border-radius:var(--r);background:var(--bg);text-align:left;font-size:17px;color:var(--ink)}
+.opts button[aria-pressed=true]{background:var(--blue);color:#fff}
+.opts span{font-size:14px;color:var(--ink2);text-align:right}.opts button[aria-pressed=true] span{color:#fff}
+.cap{margin-top:16px;font-size:15px;color:var(--ink2)}
+.list{background:var(--card);border-radius:18px;overflow:hidden}
+.row{position:relative;overflow:hidden}
+.row+.row{border-top:1px solid var(--hair)}
+.list .go1{position:relative;display:flex;width:100%;align-items:center;gap:16px;padding:16px 24px;text-align:left;min-height:72px;background:var(--card);touch-action:pan-y;-webkit-touch-callout:none;transition:transform .25s cubic-bezier(.25,.1,.3,1)}
+.row.drag .go1{transition:none}
+.row .del{position:absolute;inset:0 0 0 auto;width:96px;background:var(--red);color:#fff;font-size:17px;visibility:hidden}
+.row.drag .del,.row.open .del{visibility:visible}
+.row.open .go1{transform:translateX(-96px)}
+.menu{position:fixed;z-index:9;background:var(--card);border-radius:var(--r);padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.18);min-width:140px}
+.menu button{display:block;width:100%;min-height:40px;padding:0 14px;border-radius:6px;text-align:left;font-size:15px;color:var(--red)}
+.menu button:hover,.menu button:focus-visible{background:var(--fill)}
+.pw{-webkit-text-security:disc;letter-spacing:.2em}.bad{color:var(--red);min-height:24px;margin-top:8px;font-size:15px}
+.list .t{flex:1}.list .t b{font-weight:600;display:block}.list .t span,.list .s{color:var(--ink2);font-size:15px}
+.list .s.go{color:#06c}.list .s{white-space:nowrap}.list .s i{font-style:normal}
+.foot{margin-top:24px;color:var(--ink2);font-size:14px}
+
+/* 同步状态：平时是一行灰色小字，需要处理时变红、可以点 */
+.sync{display:block;font-size:13px;line-height:1.35;color:var(--ink2);cursor:default;text-align:left;white-space:nowrap}
+.sync.bad{color:var(--red);cursor:pointer;white-space:normal}
+.bar .prog{line-height:1.2}.bar .sync{margin:2px auto 0;text-align:center}
+.cf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--hair)}.cf>span{flex:1 1 160px;text-align:left}.cf b{display:block;font-size:17px;font-weight:600;color:var(--ink)}
+
+/* ---------- 登记页：整屏不滚动，左边全班，右边成绩 ---------- */
+.work{height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 312px;grid-template-areas:"bar bar" "grid pad"}
+.work.left{grid-template-columns:312px minmax(0,1fr);grid-template-areas:"bar bar" "pad grid"}
+.bar{grid-area:bar;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 16px;background:#fbfbfd;border-bottom:1px solid var(--hair)}
+.back{width:44px;height:44px;margin-left:-10px;display:grid;place-items:center;border-radius:var(--r);flex:none}
+.name{text-align:left;min-height:44px;line-height:1.25;flex:0 1 auto}
+.name b{display:block;font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name span{font-size:13px;color:var(--ink2);white-space:nowrap}
+.prog{margin:0 auto;font-size:17px;white-space:nowrap}.prog b{font-size:24px;font-weight:600}
+.grid{grid-area:grid;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(72px,108px);gap:8px;padding:16px;align-content:start;overflow:auto}
+.grid.fit{grid-auto-rows:minmax(72px,1fr);align-content:stretch;max-height:900px}
+.stu{position:relative;background:var(--card);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;transition:transform .1s}
+.stu:active{transform:scale(.95)}
+/* 字号由 fit() 按格子大小算好放进变量：--i 学号，--m 名字，--v 成绩；--w 是一行可用宽度，名字再长也不换行 */
+.stu .i{font-size:min(var(--i,30px),calc(var(--w,60px) / var(--n,1) / .62));font-weight:600;line-height:1.05;letter-spacing:-.02em}
+.stu .m{font-size:min(var(--m,18px),calc(var(--w,60px) / var(--l)));font-weight:500;white-space:nowrap;margin-top:.12em}
+.stu .v{font-size:min(var(--v,28px),calc(var(--w,60px) / var(--g)));font-weight:700;white-space:nowrap;margin-top:.1em;line-height:1.1}
+/* 已登记：绿色；未交：红色；请假：橙色；还没登记：白色；正在登记：蓝色 */
+.stu.done{background:#a6e0b8}
+.stu.done .i{font-size:min(var(--di,18px),calc(var(--w,60px) / var(--n,1) / .62))}.stu.done .m{font-size:min(var(--dm,17px),calc(var(--w,60px) / var(--l)));margin-top:0}
+/* 三行用颜色区分：学号黑，名字灰，成绩用和底色配套的深色 */
+.stu .m{color:#5f5f64}
+.stu.done .m{color:#47474b}.stu.done .v{color:#07521f}
+.stu.done.miss{background:#d00012;color:#fff}.stu.done.leave{background:#ffdc9c}
+.stu.done.miss .m,.stu.done.miss .v{color:#fff}.stu.done.leave .v{color:#6e3b00}
+.stu.sel .m,.stu.sel.done .m,.stu.sel.done .v{color:#fff}
+.stu.sel,.stu.sel.done{background:var(--blue);color:#fff}
+.stu.hit::after{content:"";position:absolute;inset:0;border-radius:var(--r);box-shadow:inset 0 0 0 3px var(--ink);animation:hit .9s forwards}
+@keyframes hit{60%{opacity:1}to{opacity:0}}
+.ltr{display:grid;place-items:center;font-size:22px;font-weight:600;color:var(--ink2)}
+
+/* ---------- 成绩面板 ---------- */
+.pad{grid-area:pad;background:var(--card);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.pad .seg{display:flex}.pad .seg button{flex:1;padding:0 6px}
+.who{min-height:92px;display:flex;flex-direction:column;justify-content:center}
+.who .big{font-size:32px;font-weight:600;line-height:1.15}
+.who .big i{font-style:normal;color:var(--ink2);margin-right:8px}
+.who .sub{color:var(--ink2);font-size:15px;margin-top:4px}
+.who .sub.warn{color:#a34a00}
+.who .row{display:flex;gap:8px;margin-top:8px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1;max-height:440px;grid-auto-rows:minmax(48px,1fr)}
+/* 听写：面板在侧边时 A+ 占一整行，未交、请假各占半行；面板在下方时正好 5 个一排、共 3 排 */
+.keys.dict{grid-template-columns:repeat(6,minmax(0,1fr))}.keys.dict .key{grid-column:span 2}.keys.dict .key.wide{grid-column:1/-1}.keys.dict .key.half{grid-column:span 3}
+.keys.essay{grid-template-columns:repeat(2,minmax(0,1fr))}
+.key{position:relative;background:var(--fill);border-radius:var(--r);font-size:25px;font-weight:600;transition:transform .1s}
+.key.wide{grid-column:1/-1}.key.word{font-size:17px;font-weight:400}
+.key.on{background:var(--blue);color:#fff}
+.key.cur{box-shadow:inset 0 0 0 2px var(--ink)}
+.key kbd{display:none;position:absolute;right:8px;bottom:4px;font:12px var(--font);color:var(--ink2)}
+.key.on kbd{color:#fff}
+.idle .key:not(.free){opacity:.42}
+.read{font-size:34px;font-weight:600;text-align:right;border-bottom:1px solid var(--line);min-height:50px;line-height:50px}
+.foot2{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+@media(hover:hover) and (pointer:fine){.key kbd{display:block}.btn:hover:not(.main):not(.text):not(.danger):not(:disabled),.key:hover:not(.on){background:var(--fill2)}.list .go1:hover{background:#fafafc}}
+
+/* 竖屏 iPad：成绩面板移到下面，拇指够得着 */
+@media(max-width:900px),(orientation:portrait) and (max-width:1100px){
+.work,.work.left{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"bar" "grid" "pad"}
+.pad{display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:20px;border-top:1px solid var(--hair)}
+.pad>.keys,.pad>.kp{grid-column:2;grid-row:1/4}
+.keys{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:64px;align-content:start}
+.keys.essay{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keys.dict{grid-template-columns:repeat(5,minmax(0,1fr))}.keys.dict .key,.keys.dict .key.wide,.keys.dict .key.half{grid-column:auto}
+.keys.num{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:50px}
+.keys.num .wide:not(.word){grid-column:auto;order:1}.keys.num .wide.word{grid-column:span 2}
+.hand{display:none}}
+/* iPad mini 横屏比较矮：收紧面板，数字键盘不用滚动 */
+@media(min-width:901px) and (max-height:700px){.pad{padding:12px 16px;gap:8px}.who{min-height:68px}.who .big{font-size:28px}.keys.num{grid-auto-rows:minmax(44px,1fr)}.foot2{min-height:0}}
+/* 手机：每行 5 个，成绩面板固定在下方 */
+@media(max-width:640px){
+.home{padding:32px 16px}
+.list .go1{padding:14px 16px;gap:12px}.list .s i{display:none}
+.bar{flex-wrap:wrap;padding:6px 12px;gap:6px}.name{flex:1 0 calc(100% - 170px);max-width:calc(100% - 160px)}.prog{margin:0;font-size:15px}.prog b{font-size:19px}.bar .btn,.bar .seg{flex:1 1 auto;padding-inline:10px}.bar .seg{padding:2px}.bar .seg button{flex:1;padding:0 4px}
+.grid,.grid.fit{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:78px;align-content:start;padding:10px;gap:6px}
+.pad{display:flex;padding:10px 12px;gap:6px;max-height:54dvh}.who{min-height:48px}.who .big{font-size:22px}.who .sub{margin:0;font-size:14px}
+.keys{flex:none;grid-auto-rows:46px;gap:6px}.keys.num{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:42px}.keys.num .wide{grid-column:auto}.keys.num .wide.word{grid-column:span 2}.key{font-size:20px}.read{font-size:24px;min-height:34px;line-height:34px}}
+
+/* ---------- 一项作业：每次记录 / 看学生 ---------- */
+.proj{max-width:1180px;margin:0 auto;padding:16px 24px 48px}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.phead .name{flex:1 1 200px}.phead .name b{font-size:28px;line-height:1.2}.phead .name span{font-size:15px}
+.proj>.sync{margin:2px 0 0 44px}
+.start{display:flex;gap:8px;align-items:flex-end;margin:24px 0 32px;max-width:620px}
+.start label{flex:1;margin:0}.start .btn{min-height:48px;padding:0 22px;font-size:17px}
+.stat{display:grid;grid-template-columns:352px minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:60px;gap:6px}
+.pick .ltr{font-size:18px}
+.one{background:var(--card);border-radius:18px;padding:24px}
+.one .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.one .hd h2{font-size:28px;flex:1;white-space:nowrap}.one .hd h2 i{font-style:normal;color:var(--ink2);margin-right:8px}
+.one h3{font-size:17px;margin:28px 0 8px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:12px}.facts div{font-size:14px;color:var(--ink2)}.facts b{display:block;font-size:24px;font-weight:600;color:var(--ink);line-height:1.25}
+.lg{display:flex;gap:20px;font-size:14px;color:var(--ink2);margin-top:24px}.lg span::before{content:"";display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--blue);vertical-align:middle;margin-right:6px}.lg .all::before{background:#8e8e93}
+.chart{position:relative;margin-top:4px}.chart svg{display:block;width:100%;touch-action:pan-y}.chart text{font:13px var(--font);fill:var(--ink2)}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:6px 10px;font-size:14px;line-height:1.4;white-space:nowrap;transform:translateX(-50%)}
+.one .sum{border:0;margin:0;padding:0;max-height:none}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:32px}
+.rows button{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;border-bottom:1px solid var(--hair);text-align:left;font-size:15px}.rows b{font-weight:600}.rows b.m{color:var(--red)}
+.hint{color:var(--ink2);padding:48px 0;text-align:center}
+@media(max-width:900px){.stat{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:repeat(10,minmax(0,1fr))}}
+@media(max-width:640px){.proj{padding:10px 16px 32px}.pick{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:58px}.phead .seg{width:100%}.phead .seg button{flex:1}.one{padding:18px 16px}.rows{column-gap:20px}}
+
+/* ---------- 弹出面板 ---------- */
+dialog{border:0;border-radius:18px;padding:28px;width:min(560px,calc(100vw - 32px));max-height:90dvh;color:var(--ink);background:var(--card)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{font-size:24px;line-height:1.25}
+dialog p{color:var(--ink2);margin-top:6px;font-size:16px}
+.names{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:16px;max-height:150px;overflow:auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.sum{margin-top:24px;border-top:1px solid var(--hair);padding-top:16px;display:grid;gap:6px;font-size:15px;max-height:240px;overflow:auto}
+.sum div{display:grid;grid-template-columns:56px minmax(0,1fr) 52px;gap:10px;align-items:center}
+.sum i{display:block;height:10px;border-radius:3px;background:var(--ink2)}
+.sum span:last-child{text-align:right;color:var(--ink2)}
+label{display:block;margin-top:16px;font-size:15px;color:var(--ink2)}
+input{display:block;width:100%;margin-top:6px;height:48px;border:1px solid var(--line);border-radius:var(--r);padding:0 14px;color:var(--ink);background:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<script>
+{
+// 按拼音顺序判断姓氏首字母；多音姓单独列出
+const SP={曾:'Z',单:'S',解:'X',仇:'Q',查:'Z',朴:'P',区:'O',盖:'G',尉:'Y',翟:'Z',冼:'X'};
+const EDGE=[['A','阿'],['B','八'],['C','嚓'],['D','哒'],['E','妸'],['F','发'],['G','旮'],['H','哈'],['J','讥'],['K','咔'],['L','垃'],['M','妈'],['N','拿'],['O','噢'],['P','妑'],['Q','七'],['R','呥'],['S','仨'],['T','他'],['W','屲'],['X','夕'],['Y','丫'],['Z','帀']];
+const zh=new Intl.Collator('zh-CN-u-co-pinyin');
+const initial=n=>{const f=n[0];if(SP[f])return SP[f];let r='#';for(const [l,c] of EDGE)if(zh.compare(f,c)>=0)r=l;return r};
+let STU=[];
+const byId=id=>STU.find(s=>s.id==id);
+// ===== 成绩按钮：每项作业选一套，也可以自己写（用空格隔开）=====
+const SETS={err:['A+ 和扣几个','A+、-1、-2……'],lv:['等级','A+、A、A-、B、C、D'],num:['数字','得分或扣分，用数字键盘']};
+const LV=['A+','A','A-','B','C','D'];
+const keysOf=k=>k=='lv'?LV:k.slice(2).split(' ');   // 自己写的存成 "c:优 良 中"
+const label=k=>SETS[k]?SETS[k][1]:keysOf(k).join('、');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>{const d=new Date;return `${d.getMonth()+1}月${d.getDate()}日`};
+
+// ===== 界面状态 =====
+let P=null,view='rec',cur=0; // P 当前作业，view 看记录还是看学生，cur 正在看的学生
+let W=null,sel=0,armed='',first='stu',buf='',minus=true,other=false,hist=[],last=null,ask=null,typed='',hitId=0;
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg');
+
+// ===== 保存在这台设备上的数据 =====
+// U：这台设备的习惯（选了哪个班、怎么排列）。S：当前班级的作业和成绩，每个班单独存一份。
+// S.projs 每项作业：id 编号、name 名称、k 成绩按钮、sha 云端版本号、base 上次同步时的内容、seen 见过的旧版本号
+// S.works 每次记录：id、pid 属于哪项作业、name、date、g 成绩 {学号:成绩}
+const DB='classToolsHomework:',PREF='classToolsHomeworkPrefs';
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const U=Object.assign({cls:'',sort:'id',left:false,lastK:'err'},read(PREF));
+const loadStore=c=>{const s=read(DB+c);return s&&Array.isArray(s.works)&&Array.isArray(s.projs)&&Array.isArray(s.students)?Object.assign({conf:[],gone:{}},s):{cls:c,students:[],projs:[],works:[],conf:[],gone:{}}};
+const toStu=a=>ClassTools.normalizeStudentList(a).map(s=>({id:s.id,name:s.name,l:initial(s.name)})).sort((a,b)=>a.id.localeCompare(b.id,'zh-CN',{numeric:true}));
+let S=loadStore(U.cls);
+STU=toStu(S.students);
+let full=false; // 这台设备的浏览器空间是否满了
+const store=s=>{try{localStorage.setItem(DB+s.cls,JSON.stringify(s));full=false}catch(e){full=true}};
+const pref=()=>{try{localStorage.setItem(PREF,JSON.stringify(U))}catch(e){}};
+// 每点一下都先存在本机，停下几秒后再传到云端；一直在点的话，最多隔 15 秒也会传一次
+let timer=0,first0=0;
+const save=()=>{store(S);const t=Date.now();first0=first0||t;clearTimeout(timer);timer=setTimeout(sync,Math.min(3000,Math.max(0,first0+15000-t)));badge()};
+const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+
+// ===== 云端：私有仓库 Class-Data，每项作业一个文件 classes/班级/homework/编号.json =====
+const REPO='https://api.github.com/repos/Dzreal/Class-Data',PASSFILE='homeworkdeletepassword.json';
+let token=ClassTools.loadGitHubToken(['github_sync_token','gh_token','ghToken']);
+async function api(path,opt={}){
+  let r;
+  try{r=await fetch(REPO+path,{cache:'no-store',...opt,headers:{'Authorization':`Bearer ${token}`,'Accept':'application/vnd.github.v3+json'}})}catch(e){throw {code:0}} // 没有网络
+  if(!r.ok)throw {code:r.status};
+  return r.json();
+}
+const file=p=>'/contents/'+ClassTools.encodeGitHubPath(p);
+const dirOf=s=>ClassTools.getClassDataPaths(s.cls).homework;
+const b64=t=>{let s='';new TextEncoder().encode(t).forEach(b=>s+=String.fromCharCode(b));return btoa(s)};
+const unb64=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+const getJson=async p=>{const f=await api(file(p));return {sha:f.sha,data:unb64(f.content)}};
+
+// 一项作业的内容，写法固定，方便比较有没有变化
+const grades=g=>Object.fromEntries(Object.keys(g).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(k=>[k,g[k]]));
+const snap=(s,p)=>({name:p.name,keys:p.k,records:s.works.filter(w=>w.pid==p.id).sort((a,b)=>a.id-b.id).map(w=>({id:w.id,name:w.name,date:w.date,grades:grades(w.g)}))});
+const dirty=(s,p)=>!p.base||JSON.stringify(snap(s,p))!=JSON.stringify(p.base);
+// 云端文件先检查一遍再用，格式不对的部分丢掉
+function clean(d){
+  const t=(v,n)=>String(v??'').slice(0,n),k=t(d.keys,100);
+  return {name:t(d.name,40)||'作业',keys:SETS[k]||/^c:\S/.test(k)?k:'lv',records:(Array.isArray(d.records)?d.records:[]).filter(r=>r&&Number.isSafeInteger(r.id)).sort((a,b)=>a.id-b.id)
+    .map(r=>({id:r.id,name:t(r.name,40),date:t(r.date,20),grades:grades(Object.fromEntries(Object.entries(r.grades||{}).filter(([,v])=>v!=null&&v!=='').map(([i,v])=>[i,t(v,12)])))}))};
+}
+// 合并：以“上次同步时的内容”为准，看这台设备和云端各改了什么。
+// 只有一边改过，就用改过的那边；两边把同一个人改成不同成绩，先用云端的，再请老师选。
+function merge(s,id,doc,sha){
+  let p=s.projs.find(p=>p.id==id);
+  if(!p){p={id,name:doc.name,k:doc.keys,seen:[]};s.projs.push(p);s.projs.sort((a,b)=>b.id-a.id)}
+  const base=p.base||{records:[]},was=new Map(base.records.map(r=>[r.id,r])),now=new Set();
+  if(p.name==base.name)p.name=doc.name;
+  if(p.k==base.keys)p.k=doc.keys;
+  for(const r of doc.records){
+    now.add(r.id);const b=was.get(r.id),w=s.works.find(w=>w.id==r.id);
+    if(!w){if(!b)s.works.push({id:r.id,pid:id,name:r.name,date:r.date,g:{...r.grades}});continue} // 这台设备刚删掉的，不要再加回来
+    if(b&&w.name==b.name)w.name=r.name;
+    for(const i of new Set([...Object.keys(w.g),...Object.keys(r.grades)])){
+      const L=w.g[i],R=r.grades[i],B=b&&b.grades[i];
+      if(L==R||R==B)continue;
+      if(L!=B&&L&&!R)continue;
+      if(L!=B&&L&&R){s.conf=s.conf.filter(c=>c.w!=w.id||c.s!=i);s.conf.push({w:w.id,s:i,m:L,t:R})}
+      if(R)w.g[i]=R;else delete w.g[i];
+    }
+  }
+  // 云端已经没有的记录：另一台设备删掉了。但这台设备刚改过的留着，不丢成绩
+  s.works=s.works.filter(w=>w.pid!=id||now.has(w.id)||!was.has(w.id)||JSON.stringify(grades(w.g))!=JSON.stringify(was.get(w.id).grades));
+  p.base=doc;remember(p,sha);
+}
+const remember=(p,sha)=>{p.sha=sha;p.seen=[sha,...(p.seen||[])].slice(0,40)};
+async function push(s,p){
+  const now=snap(s,p),body={schemaVersion:1,className:s.cls,id:p.id,...now,updatedAt:Date.now()};
+  const text=JSON.stringify({message:`Update homework ${s.cls} ${p.name}`,content:b64(JSON.stringify(body)),...(p.sha?{sha:p.sha}:{})});
+  const r=await api(file(`${dirOf(s)}/${p.id}.json`),{method:'PUT',body:text,keepalive:text.length<6e4}); // keepalive：刚好关掉页面也能传完
+  p.base=now;remember(p,r.content.sha);p.at=Date.now();store(s);
+}
+async function pull(s,id){const f=await getJson(`${dirOf(s)}/${id}.json`);merge(s,id,clean(f.data),f.sha);store(s)}
+
+let net='ok',busy=null,again=false; // net：ok 已同步，off 没网，token 失效，perm 没有写入权限，err 其他
+const stale=s=>s!==S; // 同步途中换了班级，就停下
+function sync(){
+  clearTimeout(timer);first0=0;
+  if(!S.cls||!token){badge();return Promise.resolve()}
+  if(busy){again=true;return busy}
+  busy=round(S).then(()=>{net='ok'},e=>{const c=e&&e.code;if(c===undefined)console.error(e);net=c===0?'off':c==401?'token':c==403||c==404?'perm':'err'})
+    .then(()=>{busy=null;badge();if(again){again=false;return sync()}});
+  badge();return busy;
+}
+async function round(s){
+  const send=async()=>{for(const p of [...s.projs])for(let n=0;s.projs.includes(p)&&dirty(s,p);n++){
+    try{await push(s,p)}catch(e){ // 云端刚被另一台设备更新过：先拿下来合并，再传
+      if(n>3||![404,409,422].includes(e.code))throw e;
+      try{await pull(s,p.id)}catch(e2){if(e2.code!=404||!p.sha)throw e2;p.sha='';p.base=null} // 被另一台设备删了，但这里有新成绩：重新保存
+      refresh();
+    }
+    if(stale(s))return}};
+  await send();if(stale(s))return;
+  let list;try{list=await api(file(dirOf(s)))}catch(e){if(e.code!=404)throw e;list=[]}
+  if(stale(s))return;
+  let n=0;const seen=new Set();
+  for(const f of list){
+    const m=/^(\d+)\.json$/.exec(f.name),id=m&&+m[1],p=s.projs.find(p=>p.id==id);if(!id)continue;seen.add(id);
+    if(p?p.sha==f.sha||(p.seen||[]).includes(f.sha):Date.now()-(s.gone[id]||0)<6e5)continue; // 没变化，或是刚删掉的
+    await pull(s,id);n++;if(stale(s))return;
+  }
+  // 云端没有了：确认确实被删（而不是 Token 没权限或云端还没更新过来），才从这台设备去掉
+  const lost=s.projs.filter(p=>p.sha&&!seen.has(p.id)&&Date.now()-(p.at||0)>6e4);
+  if(lost.length){
+    await api(file(ClassTools.getClassDataPaths(s.cls).roster));
+    for(const p of lost){
+      try{await api(file(`${dirOf(s)}/${p.id}.json`));continue}catch(e){if(e.code!=404)throw e}
+      if(dirty(s,p)){p.sha='';p.base=null}else dropProj(s,p);n++;
+    }
+  }
+  if(stale(s))return;
+  if(n){store(s);refresh();await send()}
+}
+const dropProj=(s,p)=>{s.works=s.works.filter(w=>w.pid!=p.id);s.projs=s.projs.filter(x=>x!=p);s.conf=s.conf.filter(c=>s.works.some(w=>w.id==c.w))};
+// 名单以 Class-Data 里的 roster.json 为准，每次打开都更新一遍
+async function roster(s){
+  const f=await getJson(ClassTools.getClassDataPaths(s.cls).roster),a=ClassTools.normalizeStudentList(f.data).map(({id,name})=>({id,name}));
+  if(JSON.stringify(a)==JSON.stringify(s.students))return;
+  s.students=a;store(s);if(!stale(s)){STU=toStu(a);refresh()}
+}
+// 云端有变化时更新画面。手指正按着时等一等，免得这一下点空
+let down=false;
+addEventListener('pointerdown',()=>{down=true},true);
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>setTimeout(()=>{down=false},60),true));
+function refresh(){
+  if(down||swiping())return void setTimeout(refresh,200);
+  if(P)P=S.projs.find(p=>p.id==P.id)||null;
+  if(W){W=P&&S.works.find(w=>w.id==W.id)||null;if(!W&&dlg.open)dlg.close()} // 正在登记的这一次被另一台设备删了
+  if(cur&&!byId(cur))cur=0;if(sel&&!byId(sel))sel=0;if(ask&&!(W&&byId(ask.id)&&W.g[ask.id]))ask=null;
+  const i=$('#rn'),old=i&&{v:i.value,d:i.defaultValue,f:document.activeElement==i},y=scrollY;
+  W||P?draw():home();
+  const j=$('#rn');if(old&&j){if(old.v!=old.d)j.value=old.v;if(old.f)j.focus()} // 正在填的名称不要被冲掉
+  scrollTo(0,y);
+}
+// 同步状态：一行小字，有问题时变成可以点的提示
+function state(){
+  if(full)return ['这台设备的浏览器空间满了，成绩没存住','bad'];
+  if(S.conf.length)return [`${S.conf.length} 个成绩两台设备记得不一样，点这里选`,'bad'];
+  if(!token||net=='token')return ['Token 失效，点这里重新填写','bad'];
+  if(net=='perm')return ['Token 不能写入 Class-Data，成绩只存在这台设备','bad'];
+  if(net=='off')return ['没有网络，已存在这台设备',''];
+  if(net=='err')return ['云端暂时连不上，已存在这台设备',''];
+  if(busy||S.projs.some(p=>dirty(S,p)))return ['已存在这台设备，正在上传',''];
+  return ['已保存到云端',''];
+}
+const badge=()=>{const el=$('#sync');if(!el)return;const [t,c]=state();if(el.textContent!=t)el.textContent=t;el.className='sync '+c};
+const SYNC='<button class="sync" id="sync" data-act="syncinfo" role="status"></button>';
+// 两台设备登记得不一样：逐个选
+function askConf(){
+  S.conf=S.conf.filter(c=>S.works.some(w=>w.id==c.w)&&byId(c.s));
+  if(!S.conf.length){store(S);badge();return dlg.close()}
+  dlg.innerHTML=`<h2>两台设备记得不一样</h2><p>现在用的是另一台设备登记的成绩。要改用这台设备的，就点它。</p><div class="opts num">${S.conf.map((c,i)=>{const w=S.works.find(w=>w.id==c.w),p=S.projs.find(p=>p.id==w.pid);
+    return `<div class="cf"><span><b>${esc(c.s)}　${esc(byId(c.s).name)}</b>${esc(p.name)}，${esc(w.name)}</span><button class="btn" data-conf="${i}" data-use="m">这台 ${esc(c.m)}</button><button class="btn" data-conf="${i}" data-use="t">另一台 ${esc(c.t)}</button></div>`}).join('')}</div>
+  <div class="acts"><button class="btn" data-act="close">以后再选</button></div>`;
+  if(!dlg.open)dlg.showModal();
+}
+function useConf(i,mine){const c=S.conf[i],w=S.works.find(w=>w.id==c.w);S.conf.splice(i,1);if(mine)w.g[c.s]=c.m;save();askConf();refresh()}
+
+const count=w=>STU.filter(s=>w.g[s.id]).length;
+const left=()=>STU.filter(s=>!W.g[s.id]);
+
+const DEL='<button class="del" data-act="rowdel" tabindex="-1">删除</button>';
+const recs=p=>S.works.filter(w=>w.pid==p.id).sort((a,b)=>b.id-a.id); // 最新的在最前
+const status=w=>{const n=STU.length-count(w),m=STU.filter(s=>w.g[s.id]=='未交').length;return `<span class="s num ${n?'go':''}">${n?`还剩 ${n} 人<i>，继续登记</i>`:m?`${m} 人未交`:'全部登记完'}</span>`};
+function home(){
+  W=null;P=null;
+  if(!S.cls){app.innerHTML=`<main class="home"><h1>作业登记</h1><p class="empty" style="margin:16px 0 24px">先核实 Token，再选要登记的班级。选好后这台设备会记住，下次直接打开。</p><button class="btn main" style="min-height:48px;padding:0 22px;font-size:17px" data-act="pickcls">选择班级</button></main>`;return}
+  const ps=S.projs;
+  app.innerHTML=`<main class="home"><div class="top"><h1>作业登记</h1><button class="btn main" data-act="create">新建作业</button></div>
+  <div class="cls"><span>${esc(S.cls)}，${STU.length} 人</span><button class="btn text" data-act="pickcls">换班级</button></div>${SYNC}
+  <h2>作业</h2>${ps.length?'':'<p class="empty">先建一项作业，比如“听写”。以后每次听写都记在它下面。</p>'}<div class="list">${ps.map(p=>{const ws=recs(p);
+    return `<div class="row"><button class="go1" data-proj="${p.id}"><span class="t"><b>${esc(p.name)}</b><span>${ws.length?`${ws.length} 次记录，最近 ${esc(ws[0].name)}`:'还没有记录'}</span></span>${ws.length?status(ws[0]):''}</button>${DEL}</div>`}).join('')}</div>
+</main>`;badge();
+}
+// 单次名称默认就是当天日期；同一天登记第二次时加上“第2次”，免得分不清
+function nextName(){const n=recs(P).filter(w=>w.name.startsWith(today())&&new Date(w.id/1000).toDateString()==new Date().toDateString()).length;return today()+(n?` 第${n+1}次`:'')}
+const BACK='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+function proj(){
+  W=null;const ws=recs(P);
+  app.innerHTML=`<main class="proj"><div class="phead"><button class="back" data-act="home" aria-label="返回全部作业">${BACK}</button><button class="name" data-act="edit" aria-label="修改这项作业"><b>${esc(P.name)}</b><span>${esc(S.cls)}　${esc(label(P.k))}</span></button>
+  <div class="seg"><button data-view="rec" aria-pressed="${view=='rec'}">每次记录</button><button data-view="stu" aria-pressed="${view=='stu'}">看学生</button></div></div>
+  ${SYNC}
+  ${view=='rec'?`<div class="start"><label for="rn">这一次的名称，默认是今天的日期<input id="rn" value="${esc(nextName())}" maxlength="40" autocomplete="off"></label><button class="btn main" data-act="start">开始登记</button></div>
+  ${ws.length?'':'<p class="empty">登记过的每一次都会列在这里。</p>'}<div class="list">${ws.map(w=>`<div class="row"><button class="go1" data-open="${w.id}"><span class="t"><b>${esc(w.name)}</b>${w.name.startsWith(w.date)?'':`<span>${esc(w.date)}</span>`}</span>${status(w)}</button>${DEL}</div>`).join('')}</div>`
+  :`<div class="stat"><div><div class="seg" style="display:flex;margin-bottom:10px" aria-label="排列方式"><button style="flex:1" data-sort="id" aria-pressed="${U.sort=='id'}">学号</button><button style="flex:1" data-sort="name" aria-pressed="${U.sort=='name'}">首字母</button></div><section class="pick" aria-label="选择学生">${cells(pick,matchMedia('(min-width:641px) and (max-width:900px)').matches?10:5)}</section></div>
+  <section class="one" id="one">${one()}</section></div>`}</main>`;
+  fit();badge();if(view=='stu'&&cur)chart();
+}
+const pick=s=>`<button class="stu num${cur==s.id?' sel':''}" data-stu="${esc(s.id)}" aria-pressed="${cur==s.id}">${face(s)}</button>`;
+
+// ===== 单个学生的统计 =====
+// 把成绩变成能画的高低：听写按错几个，等级按第几档，数字按原数；未交、请假没有高低
+function val(v){
+  if(v==null||v=='未交'||v=='请假')return null;
+  if(P.k=='num')return isNaN(+v)?null:+v;
+  if(P.k=='err')return v=='A+'?0:+v<=0?-v:null;
+  const i=keysOf(P.k).indexOf(v);return i<0?null:i;
+}
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,r1=x=>String(Math.round(x*10)/10);
+function series(){
+  const ws=recs(P).reverse().filter(w=>w.g[cur]);let sign=0;
+  if(P.k=='num'){const v=ws.map(w=>val(w.g[cur])).filter(v=>v);sign=Math.sign(v[v.length-1]||0)} // 得分和扣分不能连成一条线，只画最近用的那种
+  const ok=v=>v!=null&&(!sign||!v||Math.sign(v)==sign);
+  return {sign,skip:ws.filter(w=>val(w.g[cur])!=null&&!ok(val(w.g[cur]))).length,pts:ws.map(w=>{const all=STU.map(s=>val(w.g[s.id])).filter(ok),v=val(w.g[cur]);
+    return {w,g:w.g[cur],v:ok(v)?v:null,avg:all.length>4?mean(all):null}})};
+}
+function tally(c){ // 各成绩出现次数，横条
+  const rank=v=>{const q=P.k.startsWith('c:')?keysOf(P.k):LV,i=q.indexOf(v);return i>=0?i:v=='未交'?9998:v=='请假'?9999:v<0?100-v:50-v/10};
+  return Object.entries(c).sort((a,b)=>rank(a[0])-rank(b[0]));
+}
+function bars(c,unit){const e=tally(c),mx=Math.max(1,...e.map(x=>x[1]));return e.map(([v,n])=>`<div><b>${esc(v)}</b><i style="width:${n/mx*100}%"></i><span>${n} ${unit}</span></div>`).join('')}
+function one(){
+  if(!cur)return '<p class="hint">点一个学生，看每次成绩的变化</p>';
+  const s=byId(cur),{pts,skip}=series(),c={};pts.forEach(p=>c[p.g]=(c[p.g]||0)+1);
+  const hd=`<div class="hd"><h2 class="num"><i>${esc(cur)}</i>${esc(s.name)}</h2><button class="btn" data-step="-1">上一个</button><button class="btn" data-step="1">下一个</button></div>`;
+  if(!pts.length)return hd+`<p class="hint">这项作业还没有登记过${esc(s.name)}的成绩</p>`;
+  const vs=pts.filter(p=>p.v!=null).map(p=>p.v),f=[[pts.length+' 次','已登记'],[pts[pts.length-1].g,'最近一次']];
+  if(vs.length&&P.k=='err'){f.push([(c['A+']||0)+' 次','全对']);f.push([r1(mean(vs))+' 个','平均错']);if(vs.length>5)f.push([r1(mean(vs.slice(-3)))+' 个','最近 3 次平均错'])}
+  if(vs.length&&P.k=='num')f.push([r1(mean(vs)),'平均']);
+  if(P.k!='err'&&P.k!='num'){const top=keysOf(P.k)[0];f.push([(c[top]||0)+' 次','得 '+esc(top)])}
+  f.push([(c['未交']||0)+' 次','未交']);
+  return hd+`<div class="facts num">${f.map(([a,b])=>`<div><b>${esc(a)}</b>${b}</div>`).join('')}</div>
+  ${vs.length?`<div class="lg"><span>${esc(s.name)}</span>${pts.some(p=>p.avg!=null)?'<span class="all">全班平均</span>':''}</div><div class="chart" id="ch"></div>${vs.length<2?'<p class="empty">再登记几次，就能看出变化。</p>':''}${skip?`<p class="empty">得分和扣分不能画在一起，图里没有画另外 ${skip} 次。</p>`:''}`:''}
+  ${P.k=='num'?'':`<h3>各成绩出现次数</h3><div class="sum num">${bars(c,'次')}</div>`}
+  <h3>每次成绩</h3><div class="rows num">${[...pts].reverse().map(p=>`<button data-open="${p.w.id}"><span>${esc(p.w.name)}</span><b class="${p.g=='未交'?'m':''}">${esc(p.g)}</b></button>`).join('')}</div>`;
+}
+// 折线图：越往上越好（听写、等级），蓝线是学生，灰线是全班平均
+function chart(){
+  const el=$('#ch');if(!el)return;
+  const {pts}=series(),n=pts.length,w=el.clientWidth,H=270,L=44,R=20,T=14,B=52,num=P.k=='num';
+  const vs=pts.flatMap(p=>[p.v,p.avg]).filter(v=>v!=null);let lo,hi,ticks=[];
+  if(P.k=='err'){lo=0;hi=Math.max(3,Math.ceil(Math.max(...vs)));const st=Math.ceil(hi/6);for(let i=0;i<=hi;i+=st)ticks.push([i,i?'-'+i:'A+'])}
+  else if(num){let a=Math.min(...vs),b=Math.max(...vs);const st=[1,2,5,10,20,25,50,100,200,500,1000,2000].find(x=>(b-a||4)/x<=5)||5000;lo=Math.floor(a/st)*st;hi=Math.ceil(b/st)*st;if(lo==hi){lo-=st;hi+=st}for(let i=lo;i<=hi;i+=st)ticks.push([i,i])}
+  else{lo=0;hi=Math.max(1,keysOf(P.k).length-1);ticks=keysOf(P.k).map((k,i)=>[i,k.slice(0,3)])}
+  const x=i=>n==1?(L+w-R)/2:L+14+i*(w-L-R-28)/(n-1),y=v=>{const t=(v-lo)/(hi-lo);return T+(num?1-t:t)*(H-T-B)};
+  const path=k=>{let d='',pen=0;pts.forEach((p,i)=>{if(p[k]==null)pen=0;else{d+=`${pen?'L':'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`;pen=1}});return d};
+  const gap=n>1?(w-L-R-28)/(n-1):w,step=Math.ceil(58/gap),short=t=>{ // 横轴放不下全名：日期写成 12/24，“听写 第9课”只写“第9课”
+    const d=/^(\d+)月(\d+)日\s*(.*)$/.exec(t);if(d)t=d[3]||d[1]+'/'+d[2];
+    if(t.length>5){const m=/第?\d+\D{0,2}$/.exec(t);t=m?m[0]:t}return t.length>5?t.slice(0,4)+'…':t};
+  el.innerHTML=`<svg height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="${esc(byId(cur).name)}的成绩变化，具体成绩见下方列表">
+  ${ticks.map(([v,t])=>`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8e8ed"/><text x="${L-10}" y="${y(v)+4.5}" text-anchor="end">${esc(t)}</text>`).join('')}
+  <line id="cx" y1="${T}" y2="${H-B}" stroke="#86868b" visibility="hidden"/>
+  <path d="${path('avg')}" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${path('v')}" fill="none" stroke="#0071e3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  ${pts.map((p,i)=>p.v!=null?`<circle cx="${x(i)}" cy="${y(p.v)}" r="5" fill="#0071e3" stroke="#fff" stroke-width="2"/>`:`<text x="${x(i)}" y="${H-B+20}" text-anchor="middle" style="fill:${p.g=='未交'?'#d70015':'#8a5200'}">${gap>34?esc(p.g.slice(0,3)):'×'}</text>`).join('')}
+  ${pts.map((p,i)=>(n-1-i)%step?'':`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${esc(short(p.w.name))}</text>`).join('')}</svg><div class="tip num" hidden></div>`;
+  const tip=el.querySelector('.tip'),cx=el.querySelector('#cx');
+  const show=e=>{const px=e.clientX-el.getBoundingClientRect().left;let i=0;pts.forEach((p,j)=>{if(Math.abs(x(j)-px)<Math.abs(x(i)-px))i=j});const p=pts[i];
+    cx.setAttribute('x1',x(i));cx.setAttribute('x2',x(i));cx.setAttribute('visibility','visible');tip.hidden=false;
+    tip.textContent=`${p.w.name}　${p.g}`+(p.avg!=null?`，全班平均${P.k=='err'?`错 ${r1(p.avg)} 个`:num?' '+r1(p.avg):' '+keysOf(P.k)[Math.round(p.avg)]}`:'');
+    const half=tip.offsetWidth/2;tip.style.left=Math.max(half,Math.min(w-half,x(i)))+'px';tip.style.top=(p.v!=null&&y(p.v)<60?H-B-44:0)+'px'};
+  el.onpointermove=el.onpointerdown=show;el.onpointerleave=e=>{if(e.pointerType=='mouse'){tip.hidden=true;cx.setAttribute('visibility','hidden')}};
+}
+let rz,rw=innerWidth;addEventListener('resize',()=>{fit();if(rw==innerWidth)return;rw=innerWidth;clearTimeout(rz); // 只有宽度变了才重画
+  rz=setTimeout(()=>{if(W)draw();else if(P&&view=='stu')proj()},150)});
+const byLetter=()=>[...STU].sort((a,b)=>a.l.localeCompare(b.l)||a.name.localeCompare(b.name,'zh-CN')||a.id.localeCompare(b.id,'zh-CN',{numeric:true}));
+const face=s=>`<span class="i" style="--n:${s.id.length}">${esc(s.id)}</span><span class="m" style="--l:${s.name.length}">${esc(s.name)}</span>`; // 学号在上，名字在下
+const wide=t=>Math.max(1,[...t].reduce((n,c)=>n+(c.charCodeAt(0)>255?1.25:.66),0)); // 估算成绩有几个字宽
+function ecell(s){ // 没登记：学号、名字；已登记：学号、名字在上，成绩在下
+  const v=W.g[s.id];
+  return `<button class="stu num${v?' done':''}${v=='未交'?' miss':v=='请假'?' leave':''}${sel==s.id?' sel':''}${hitId==s.id?' hit':''}" data-stu="${esc(s.id)}" aria-label="${esc(s.id)}号 ${esc(s.name)} ${esc(v||'未登记')}">${face(s)}${v?`<span class="v" style="--g:${wide(v)}">${esc(v)}</span>`:''}</button>`;
+}
+// 按格子的实际宽高算字号，横屏、竖屏、手机都适用
+function fit(){
+  const g=$('.grid,.pick'),c=g&&g.querySelector('.stu');if(!c)return;
+  const w=c.offsetWidth,H=c.offsetHeight,set=(k,x)=>g.style.setProperty('--'+k,Math.round(x*10)/10+'px');
+  set('w',w-6);set('i',Math.min(w*.62,H*.45,64));set('m',Math.min(w*.275,H*.27,26));
+  set('di',Math.min(w*.42,H*.26,38));set('dm',Math.min(w*.275,H*.2,24));set('v',Math.min(w*.46,H*.31,42));
+}
+function cells(cell=ecell,cols){
+  // 学号排列：转走的学号留空位，保证 23 号永远在第三行第 3 个
+  if(!STU.length)return '';
+  // 学号不是普通的序号（比如全校学号）时，直接挨着排
+  const top=+STU[STU.length-1].id;if(U.sort=='id'&&!(STU.every(s=>/^\d+$/.test(s.id))&&top<=STU.length*2+20))return STU.map(cell).join('');
+  if(U.sort=='id'){let h='';for(let i=1;i<=top;i++){const s=byId(i);h+=s?cell(s):'<span></span>'}return h}
+  // 首字母排列：每组前放一个字母，占一个格子，整班仍然一屏放完
+  const o=byLetter();
+  const col=cols||(matchMedia('(max-width:640px)').matches?5:10);let p='',i=0,h='';
+  for(const s of o){
+    if(s.l!=p){if(i%col==col-1){h+='<span></span>';i++}h+=`<span class="ltr">${p=s.l}</span>`;i++} // 字母不落在行尾，和名字连在一起
+    h+=cell(s);i++}
+  return h;
+}
+const key=(v,k,c='')=>`<button class="key ${c} ${armed==v&&first=='grade'?'on':''} ${sel&&W.g[sel]==v?'cur':''}" data-g="${esc(v)}">${esc(v)}${k?`<kbd>${k}</kbd>`:''}</button>`;
+function pad(){
+  const exam=P.k=='num'||other,gf=first=='grade'&&P.k!='num';
+  let who;
+  if(ask)who=`<div class="big num"><i>${esc(ask.id)}</i>${esc(byId(ask.id).name)}</div><div class="sub warn">已经是 ${esc(W.g[ask.id])}，要改成 ${esc(ask.v)} 吗？</div><div class="row"><button class="btn" data-act="keep">不改</button><button class="btn" data-act="change">改成 ${esc(ask.v)}</button></div>`;
+  else if(sel)who=`<div class="big num"><i>${esc(sel)}</i>${esc(byId(sel).name)}</div>`+(W.g[sel]?`<div class="sub warn">已登记 ${esc(W.g[sel])}，点新成绩就会改掉</div>`:`<div class="sub">现在点成绩</div>`);
+  else if(typed)who=`<div class="big num">${typed} 号</div><div class="sub">继续输入学号，或按回车</div>`;
+  else if(last)who=`<div class="big num"><i>${esc(last.id||'')}</i>${esc(last.text)}</div><div class="sub">${last.sub||'已保存。'}${gf?(armed?`继续点要登记 ${esc(armed)} 的人`:'先点一个成绩'):'点下一个学生'}</div>`;
+  else who=gf?`<div class="big">${armed?'登记 '+esc(armed):'先点一个成绩'}</div><div class="sub">${armed?'连续点名字就行':'再连续点名字'}</div>`:`<div class="big">点一个学生</div><div class="sub">再点成绩，自动保存</div>`;
+  let k;
+  if(exam)k=`<div class="kp" style="display:flex;flex-direction:column;gap:8px;flex:1"><div class="seg"><button data-act="plus" aria-pressed="${!minus}">得分</button><button data-act="minus" aria-pressed="${minus}">扣分</button></div><div class="read num">${buf?(minus?'-':'')+buf:'&nbsp;'}</div><div class="keys num">${[1,2,3,4,5,6,7,8,9,'.',0,'删除'].map(n=>`<button class="key ${n=='删除'?'word':''}" data-n="${n}">${n}</button>`).join('')}<button class="key wide ${buf&&(sel||gf)?'on':''}" data-act="ok">确定</button>${other?'<button class="key wide word free" data-act="backpad">返回常用成绩</button>':`<button class="key word" data-g="未交">未交</button><button class="key word" data-g="请假">请假</button>`}</div></div>`;
+  else if(P.k=='err')k=`<div class="keys dict">${key('A+','0','wide')}${[1,2,3,4,5,6,7,8,9,10,11].map(n=>key('-'+n,n<10?n:'')).join('')}<button class="key word" data-act="other">其他</button>${key('未交','W','word half')}${key('请假','Q','word half')}</div>`;
+  else k=`<div class="keys essay">${keysOf(P.k).map((v,i)=>key(v,i<9?i+1:'',v.length>3?'word':'')).join('')}${key('未交','W','word')}${key('请假','Q','word')}<button class="key word wide" data-act="other">填数字</button></div>`;
+  const idle=!sel&&!gf;
+  return `<aside class="pad ${idle?'idle':''}">${P.k=='num'?'':`<div class="seg"><button data-act="fs" aria-pressed="${!gf}">先点人</button><button data-act="fg" aria-pressed="${gf}">先点成绩</button></div>`}
+  <div class="who" role="status">${who}</div>${k}
+  <div class="foot2"><button class="btn" data-act="undo" ${hist.length?'':'disabled'}>撤销上一步</button><button class="btn text hand" data-act="hand">${U.left?'面板放右边':'面板放左边'}</button></div></aside>`;
+}
+function draw(){
+  if(!W)return P?proj():home();
+  const g=$('.grid'),top=g?g.scrollTop:0,n=count(W);
+  app.innerHTML=`<div class="work ${U.left?'left':''}"><header class="bar">
+  <button class="back" data-act="back" aria-label="返回这项作业">${BACK}</button><button class="name" data-act="editrec" aria-label="修改这一次的名称"><b>${esc(W.name)}</b><span>${W.name.startsWith(W.date)?'':esc(W.date)+'　'}${esc(P.name)}</span></button>
+  <div class="prog num">${n==STU.length?'<b>全部登记完</b>':`还剩 <b>${STU.length-n}</b> 人`}${SYNC}</div>
+  <div class="seg" aria-label="排列方式"><button data-sort="id" aria-pressed="${U.sort=='id'}">学号</button><button data-sort="name" aria-pressed="${U.sort=='name'}">首字母</button></div>
+  <button class="btn main" data-act="finish">完成</button></header>
+  <section class="grid fit" aria-label="全班学生">${cells()}</section>${pad()}</div>`;
+  fit();badge();$('.grid').scrollTop=top;hitId=0;
+}
+
+// ===== 登记、撤销 =====
+function put(ids,v,text){
+  S.conf=S.conf.filter(c=>c.w!=W.id||!ids.includes(c.s)); // 重新登记过，就不用再选了
+  hist.push(ids.map(id=>[id,W.g[id]]));ids.forEach(id=>W.g[id]=v);
+  last=ids.length==1?{id:ids[0],text:`${byId(ids[0]).name} ${v}`}:{text};
+  if(ids.length==1)hitId=ids[0];
+  sel=0;buf='';ask=null;other=false;save();draw();
+}
+function undo(){const h=hist.pop();if(!h)return;h.forEach(([id,v])=>v?W.g[id]=v:delete W.g[id]);last={id:h.length==1?h[0][0]:'',text:h.length==1?byId(h[0][0]).name:`${h.length} 人`,sub:'已撤销。'};sel=0;ask=null;save();draw()}
+function pickStu(id){
+  typed='';ask=null;
+  if(first=='grade'&&P.k!='num'){
+    if(!armed){last={text:'先点一个成绩',sub:' '};return draw()}
+    if(W.g[id]==armed){last={id,text:`${byId(id).name} ${armed}`,sub:'之前已登记。'};hitId=id;return draw()}
+    if(W.g[id]){ask={id,v:armed};hitId=id;return draw()}
+    return put([id],armed);
+  }
+  sel=sel==id?0:id;buf='';draw();
+}
+function pickGrade(v){
+  if(first=='grade'&&P.k!='num'){armed=v;last=null;ask=null;other=false;return draw()}
+  if(!sel)return;   // 没选学生时不响应，避免双击误登
+  put([sel],v);
+}
+function num(n){if(n=='删除')buf=buf.slice(0,-1);else if(n=='.'){if(buf&&!buf.includes('.'))buf+='.'}else if(buf.replace('.','').length<4)buf=(buf=='0'?'':buf)+n;draw()}
+function ok(){const x=parseFloat(buf);if(isNaN(x))return;pickGrade((minus&&x?'-':'')+x)}
+function open(w){W=w;sel=0;armed='';first='stu';buf='';hist=[];last=null;ask=null;typed='';other=false;draw()}
+
+// ===== 完成时：处理剩下的人 + 看结果 =====
+function finish(){
+  const r=left(),c={};STU.forEach(s=>{const v=W.g[s.id];if(v)c[v]=(c[v]||0)+1});
+  dlg.innerHTML=`<h2>${r.length?`还有 ${r.length} 人没登记`:'全班都登记好了'}</h2>${r.length?`<div class="names num">${r.map(s=>`<span>${esc(s.id)} ${esc(s.name)}</span>`).join('')}</div><div class="acts"><button class="btn" data-rest="未交">全部记为未交</button>${P.k=='num'||P.k=='lv'?'':(v=>`<button class="btn" data-rest="${esc(v)}">全部记为 ${esc(v)}</button>`)(P.k=='err'?'A+':keysOf(P.k)[0])}</div>`:''}
+  <div class="sum num">${bars(c,'人')||'<p>还没有成绩</p>'}</div>
+  <div class="acts"><button class="btn main" data-act="back">保存并返回</button><button class="btn" data-act="close">继续登记</button></div>`;
+  dlg.showModal();
+}
+let F=null; // 正在填写的作业：{w:要修改的作业或 null, k:成绩按钮, custom:是否自己写}
+function form(w){F={w,k:w?w.k:(U.lastK||'err')};F.custom=false;drawForm(w?w.name:'','');if(!dlg.open)dlg.showModal();dlg.focus()}
+function drawForm(name,own){
+  const mine=[...new Set([...S.projs.map(x=>x.k),F.k].filter(k=>k.startsWith('c:')))]; // 以前自己写过的，下次直接选
+  dlg.innerHTML=`<h2>${F.w?'修改作业':'新建作业'}</h2><label for="nm">名称</label><input id="nm" value="${esc(name)}" placeholder="比如 听写、作文、单元测验" maxlength="40" autocomplete="off" enterkeyhint="done">
+  <div class="cap">用哪些成绩按钮，以后也能改</div><div class="opts">${Object.entries(SETS).map(([k,[a,b]])=>`<button data-k="${k}" aria-pressed="${!F.custom&&F.k==k}">${a}<span>${b}</span></button>`).join('')}${mine.map(k=>`<button data-k="${esc(k)}" aria-pressed="${!F.custom&&F.k==k}">${esc(label(k))}<span>自己写的</span></button>`).join('')}<button data-k="custom" aria-pressed="${F.custom}">自己写<span>比如 优 良 中 差</span></button></div>
+  ${F.custom?`<label for="own">按钮文字，用空格隔开，最多 12 个</label><input id="own" value="${esc(own)}" placeholder="优 良 中 差" maxlength="60" autocomplete="off">`:''}
+  <div class="acts"><button class="btn main" data-act="saveform">${F.w?'保存':'建好了'}</button><button class="btn" data-act="close">取消</button>${F.w?`<button class="btn danger" data-act="del">删除作业</button>`:''}</div>`;
+}
+const vals=()=>[$('#nm').value,$('#own')?$('#own').value:''];
+function saveForm(){
+  let k=F.k;
+  if(F.custom){const a=[...new Set($('#own').value.split(/[\s、，,]+/).filter(Boolean).map(x=>x.slice(0,6)))].slice(0,12);if(!a.length){$('#own').focus();return}k='c:'+a.join(' ')}
+  const name=$('#nm').value.trim();if(!name){$('#nm').focus();return}
+  U.lastK=k;dlg.close();
+  pref();
+  if(F.w){const p=S.projs.find(p=>p.id==F.w.id);if(!p)return home();P=p;p.name=name;p.k=k}
+  else{P={id:newId(),name,k,seen:[]};S.projs.unshift(P);view='rec';cur=0}
+  save();proj();
+}
+// 修改某一次：改名或删除
+function recForm(name){
+  dlg.innerHTML=`<h2>这一次</h2><label for="rnm">名称</label><input id="rnm" value="${esc(name)}" maxlength="40" autocomplete="off"><div class="acts"><button class="btn main" data-act="saverec">保存</button><button class="btn" data-act="close">取消</button><button class="btn danger" data-act="delrec">删除这一次</button></div>`;
+  if(!dlg.open)dlg.showModal();
+}
+function start(){const w={id:newId(),pid:P.id,name:$('#rn').value.trim()||nextName(),date:today(),g:{}};S.works.unshift(w);save();open(w)}
+
+// ===== 删除：都要输入密码 =====
+// 密码放在私有仓库 Class-Data 根目录的 homeworkdeletepassword.json 里，不写进公开的网页代码；读不到密码就不能删
+let D=null; // 要删除的东西：{p:作业} / {w:某一次}
+function askDel(x){
+  D=x;const n=x.p?recs(x.p).length:0;
+  const [t,s]=x.p?[`删除“${esc(x.p.name)}”？`,n?`里面的 ${n} 次记录会一起删除，不能恢复。`:'这项作业还没有记录。']:[`删除“${esc(x.w.name)}”这一次？`,count(x.w)?`${count(x.w)} 人的成绩会一起删除，不能恢复。`:'这一次还没有登记成绩。'];
+  dlg.innerHTML=`<h2>${t}</h2><p>${s}</p><label for="pw">输入密码才能删除</label><input id="pw" class="pw" type="text" inputmode="numeric" autocomplete="off" maxlength="40"><div class="bad" role="alert"></div><div class="acts" style="margin-top:8px"><button class="btn" data-act="close">取消</button><button class="btn danger" data-act="dodel">删除</button></div>`;
+  if(!dlg.open)dlg.showModal();$('#pw').focus();
+}
+async function doDel(){
+  const i=$('#pw'),b=$('[data-act=dodel]'),x=D,s=S;if(!i||!x||b.disabled)return;
+  const no=t=>{if(!i.isConnected)return;b.disabled=false;b.textContent='删除';$('.bad').textContent=t;i.value='';i.focus()};
+  if(!i.value)return no('请输入密码。');
+  b.disabled=true;b.textContent='正在删除…';$('.bad').textContent='';
+  let pass;try{pass=String((await getJson(PASSFILE)).data.password||'')}catch(e){return no(e.code===0?'没有网络，暂时不能删除。':e.code==401?'Token 失效，暂时不能删除。':'读不到 Class-Data 里的删除密码，暂时不能删除。')}
+  if(!i.isConnected||!dlg.open)return;
+  if(!pass)return no('Class-Data 里还没有设置删除密码。');
+  if(i.value!=pass)return no('密码不对，再输一次。');
+  if(x.p){ // 整项作业：先删云端文件，成功了再删本机的
+    while(busy)await busy;
+    const path=`${dirOf(s)}/${x.p.id}.json`;
+    try{const f=await api(file(path));await api(file(path),{method:'DELETE',body:JSON.stringify({message:`Delete homework ${s.cls} ${x.p.name}`,sha:f.sha})})}
+    catch(e){if(e.code!=404)return no('云端没有删掉，请再试一次。')}
+    s.gone[x.p.id]=Date.now();dropProj(s,s.projs.find(p=>p.id==x.p.id)||x.p);if(P&&P.id==x.p.id)P=W=null;
+  }else{s.works=s.works.filter(w=>w.id!=x.w.id);s.conf=s.conf.filter(c=>c.w!=x.w.id);W=null}
+  D=null;dlg.close();if(s!==S)return store(s);
+  save();sync();P?proj():home();
+}
+const rowItem=el=>{const b=el.querySelector('.go1').dataset;return b.proj?{p:S.projs.find(p=>p.id==b.proj)}:{w:S.works.find(w=>w.id==b.open)}};
+const shut=()=>{document.querySelectorAll('.row.open').forEach(x=>x.classList.remove('open'));document.querySelector('.menu')?.remove()};
+// 电脑：右键弹出“删除”
+document.addEventListener('contextmenu',e=>{
+  const el=e.target.closest('.row');shut();if(!el)return;e.preventDefault();if(sw&&sw.touch)return; // 手指长按不弹，手指用左滑
+  const m=document.createElement('div');m.className='menu';m.innerHTML='<button>删除…</button>';document.body.append(m);
+  m.style.left=Math.min(e.clientX,innerWidth-m.offsetWidth-8)+'px';m.style.top=Math.min(e.clientY,innerHeight-m.offsetHeight-8)+'px';
+  m.firstChild.onclick=ev=>{ev.stopPropagation();shut();askDel(rowItem(el))};m.firstChild.focus();
+});
+// iPad、手机：左滑露出红色“删除”，跟着手指走；滑回去或点别处就收起
+let sw=null,swiped=false;
+document.addEventListener('pointerdown',e=>{
+  swiped=false;if(!e.target.closest('.menu,.del')){const o=document.querySelector('.row.open,.menu');if(o&&o!=e.target.closest('.row')){shut();swiped=true}}
+  const b=e.target.closest('.go1');sw={touch:e.pointerType!='mouse'};
+  if(b&&sw.touch)Object.assign(sw,{b,row:b.parentNode,x:e.clientX,y:e.clientY,from:b.parentNode.classList.contains('open')?-96:0,on:false,dx:0,t:e.timeStamp});
+});
+document.addEventListener('pointermove',e=>{
+  if(!sw||!sw.b)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+  if(!sw.on){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;sw.on=true;swiped=true;sw.row.classList.add('drag')}
+  let to=Math.min(0,sw.from+dx);if(to<-96)to=-96+(to+96)*.25; // 拉过头时有阻力
+  sw.to=to;sw.v=(e.clientX-(sw.px??sw.x))/Math.max(1,e.timeStamp-(sw.pt??sw.t));sw.px=e.clientX;sw.pt=e.timeStamp;sw.b.style.transform=`translateX(${to}px)`;
+});
+const swiping=()=>!!(sw&&sw.on)||!!document.querySelector('.row.open,.menu');
+const swEnd=()=>{if(!sw||!sw.on)return;const {row,b,to,v}=sw;row.classList.remove('drag');b.style.transform='';row.classList.toggle('open',v<-.3||(v<=.3&&to<-48));sw={touch:true}};
+document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
+
+// ===== 选班级：先核实 Token，再列出 Class-Data 里的班级，由老师选一个 =====
+let job=0; // 打开弹窗后又关掉或重来，旧的结果就不再显示
+async function pickCls(){
+  const n=++job;if(!token)return askToken('');
+  dlg.innerHTML='<h2>选择班级</h2><p>正在读取班级…</p><div class="acts"><button class="btn" data-act="close">取消</button></div>';
+  if(!dlg.open)dlg.showModal();
+  let names;
+  try{names=(await api(file('classes'))).filter(x=>x.type=='dir').map(x=>x.name)}
+  catch(e){if(n!=job||!dlg.open)return;
+    if(e.code==401||e.code==403||e.code==404)return askToken('Token 无效，或没有权限访问 Class-Data。');
+    dlg.innerHTML='<h2>没有读到班级</h2><p>请检查网络后再试。</p><div class="acts"><button class="btn main" data-act="pickcls">再试一次</button><button class="btn" data-act="close">取消</button></div>';return}
+  if(n!=job||!dlg.open)return;
+  if(net=='token'||net=='perm')sync();
+  dlg.innerHTML=`<h2>选择班级</h2><p>${names.length?'Token 已核实。首页只显示你选的班级。':'Class-Data 里还没有班级。先在排座页导入名单，并保存为 GitHub 班级。'}</p><div class="opts" style="margin-top:16px">${names.map(c=>{const s=c!=U.cls&&loadStore(c);
+    return `<button data-cls="${esc(c)}" aria-pressed="${c==U.cls}">${esc(c)}${s&&s.projs.some(p=>dirty(s,p))?'<span>有成绩还没上传</span>':''}</button>`}).join('')}</div><div class="bad" role="alert"></div><div class="acts" style="margin-top:0"><button class="btn" data-act="close">取消</button><button class="btn text" data-act="newtoken">换 Token</button></div>`;
+}
+function askToken(msg){
+  dlg.innerHTML=`<h2>核实 Token</h2><p>核实后才能看到班级。和排座、日志、投票共用同一个 Token，填过一次就不用再填。</p><label for="tk">Token</label><input id="tk" type="password" autocomplete="off" spellcheck="false" value="${esc(token)}"><div class="bad" role="alert">${esc(msg)}</div><div class="acts" style="margin-top:0"><button class="btn main" data-act="verify">核实 Token</button><button class="btn" data-act="close">取消</button></div>`;
+  if(!dlg.open)dlg.showModal();$('#tk').focus();
+}
+async function verify(){
+  const i=$('#tk'),b=$('[data-act=verify]'),v=i.value.trim(),n=++job,old=token;if(b.disabled)return;
+  if(!v){$('.bad').textContent='请先填写 Token。';return i.focus()}
+  b.disabled=true;b.textContent='正在核实…';token=v;
+  try{await api('')}catch(e){
+    token=old;if(n!=job||!dlg.open)return;b.disabled=false;b.textContent='核实 Token';
+    $('.bad').textContent=e.code===0?'连不上网络，请检查后再试。':'Token 无效，或没有权限访问 Class-Data。';return i.focus()}
+  ClassTools.saveGitHubToken(v);if(S.cls)sync();
+  if(n==job&&dlg.open)pickCls();
+}
+async function chooseCls(c){
+  const n=++job,bad=$('.bad');bad.textContent='';if(!ClassTools.getClassDataPaths(c)){bad.textContent='这个班级的名称不能用。';return}
+  if(c==U.cls)return dlg.close();
+  if(S.cls&&S.projs.some(p=>dirty(S,p)))await sync(); // 先把原来那个班没传完的传上去
+  const s=loadStore(c);
+  try{await roster(s)}catch(e){if(!s.students.length){if(n==job)bad.textContent=e.code==404?'这个班还没有名单，请先在排座页保存名单。':'没有读到名单，请检查网络后再试。';return}}
+  if(n!=job||!dlg.open)return;
+  if(!s.students.length){bad.textContent='这个班的名单是空的，请先在排座页保存名单。';return}
+  if(S.cls)store(S);
+  S=s;U.cls=c;pref();STU=toStu(S.students);P=W=null;hist=[];net='ok';dlg.close();home();sync();
+}
+const ACT={pickcls:pickCls,verify,newtoken(){askToken('')},syncinfo(){if(S.conf.length)askConf();else if(!token||net=='token'||net=='perm')askToken('');else sync()},home(){dlg.close();sel=0;home();sync();scrollTo(0,0)},close(){dlg.close()},finish,create(){form(null)},edit(){form(P)},back(){dlg.close();sel=0;W=null;proj();sync();scrollTo(0,0);if(S.conf.length)askConf()},start,editrec(){recForm(W.name)},delrec(){askDel({w:W})},saverec(){W.name=$('#rnm').value.trim()||W.name;save();dlg.close();draw()},rowdel(){},dodel:doDel,del(){askDel({p:P})},saveform:saveForm,
+  hand(){U.left=!U.left;pref();draw()},undo,ok,
+  fs(){first='stu';armed='';last=null;ask=null;other=false;draw()},fg(){first='grade';sel=0;last=null;other=false;draw()},
+  plus(){minus=false;draw()},minus(){minus=true;draw()},other(){if(!sel&&first!='grade')return;other=true;minus=true;buf='';draw()},backpad(){other=false;buf='';draw()},
+  keep(){ask=null;last=null;draw()},change(){put([ask.id],ask.v)}};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.act=='rowdel'){const x=rowItem(b.parentNode);shut();return askDel(x)}
+  if(b.classList.contains('go1')){if(swiped){swiped=false;return} // 刚滑完或刚收起别的行，这一下不算点击
+    if(b.parentNode.classList.contains('open'))return shut()}
+  if(d.stu&&!W){cur=d.stu;const y=scrollY;proj();scrollTo(0,y);if(innerWidth<641)$('#one').scrollIntoView()}
+  else if(d.step){const o=U.sort=='id'?STU:byLetter(),i=o.findIndex(s=>s.id==cur);cur=o[(i+ +d.step+o.length)%o.length].id;const y=scrollY;proj();scrollTo(0,y)}
+  else if(d.view){view=d.view;proj()}
+  else if(d.proj){P=S.projs.find(p=>p.id==d.proj);sync();view='rec';cur=0;proj();scrollTo(0,0)}
+  else if(d.stu)pickStu(d.stu);else if(d.g)pickGrade(d.g);else if(d.n)num(d.n);
+  else if(d.cls)chooseCls(d.cls);
+  else if(d.conf)useConf(+d.conf,d.use=='m');
+  else if(d.sort){U.sort=d.sort;pref();draw()}
+  else if(d.open)open(S.works.find(w=>w.id==d.open));
+  else if(d.k){F.custom=d.k=='custom';if(!F.custom)F.k=d.k;drawForm(...vals());if(F.custom)$('#own').focus()}
+  else if(d.rest){const r=left().map(s=>s.id);dlg.close();put(r,d.rest,`${r.length} 人 ${d.rest}`);finish()}
+  else if(ACT[d.act])ACT[d.act]();
+});
+
+// ===== 电脑键盘：两位学号选人，再按一个键给成绩 =====
+document.addEventListener('keydown',e=>{
+  if(dlg.open){if(e.key=='Enter'&&e.target.tagName=='INPUT'&&!e.isComposing){e.preventDefault();({rnm:ACT.saverec,pw:doDel,tk:verify}[e.target.id]||saveForm)()}return}
+  if(e.key=='Enter'&&e.target.id=='rn'&&!e.isComposing){e.preventDefault();return start()}
+  if(e.key=='Escape')shut();
+  if(!W||e.altKey)return;
+  if((e.ctrlKey||e.metaKey)){if(e.code=='KeyZ'){e.preventDefault();undo()}return}
+  const m=/^(?:Digit|Numpad)(\d)$/.exec(e.code),n=m&&!e.shiftKey?m[1]:'';
+  const pickTyped=()=>{const id=+typed;typed='';if(byId(id))pickStu(byId(id).id);else{last={text:'没有 '+id+' 号',sub:' '};draw()}};
+  if(e.key=='Escape'){sel=0;typed='';buf='';ask=null;return draw()}
+  if(!sel){ // 还没选人：数字是学号
+    if(n){typed+=n;typed.length==2?pickTyped():draw()}
+    else if(e.key=='Enter'&&typed){e.preventDefault();pickTyped()}
+    else if(e.key=='Backspace'&&typed){typed='';draw()}
+    return;
+  }
+  if(e.code=='KeyW')return pickGrade('未交');if(e.code=='KeyQ')return pickGrade('请假');
+  if(P.k=='num'||other){
+    if(n)num(n);else if(e.key=='.'||e.key=='Decimal')num('.');else if(e.key=='Backspace')num('删除');
+    else if(e.key=='-'){minus=!minus;draw()}else if(e.key=='Enter'){e.preventDefault();ok()}
+  }else if(P.k=='err'){if(n)pickGrade(n=='0'?'A+':'-'+n)}
+  else if(n>=1&&keysOf(P.k)[n-1])pickGrade(keysOf(P.k)[n-1]);
+});
+home();
+
+// ===== 什么时候和云端对一次 =====
+// 打开页面、切回来、恢复网络时；开着的时候每 25 秒看一次另一台设备有没有新登记的
+const wake=()=>{if(S.cls&&token&&net!='token'&&document.visibilityState=='visible')sync()};
+document.addEventListener('visibilitychange',()=>{if(S.cls&&token)sync()}); // 切走时也传一次，把刚登记的送上去
+addEventListener('online',wake);
+addEventListener('offline',()=>{net='off';badge()});
+setInterval(wake,25000);
+// 同一台设备开了两个页面：另一个页面登记了，这里跟着更新
+addEventListener('storage',e=>{if(e.key!=DB+S.cls||!e.newValue)return;S=loadStore(S.cls);STU=toStu(S.students);refresh();badge()});
+if(S.cls&&token)roster(S).catch(()=>{}).then(sync);
+badge();
+}
+</script>
+</body>
+</html>

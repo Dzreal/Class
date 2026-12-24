@@ -90,6 +90,7 @@
             <div class="globalnav-links">
                 <a href="#seats">排座</a>
                 <a href="#journal">日志</a>
+                <a href="#homework">作业</a>
                 <a href="#vote">投票</a>
                 <a href="#excel">表格</a>
             </div>
@@ -99,7 +100,7 @@
     <main>
         <section class="chapter white hero">
             <h1 class="headline ui-reveal">帅哥的班级管理工具箱</h1>
-            <p class="subhead ui-reveal">排座、日志、投票，一处搞定。</p>
+            <p class="subhead ui-reveal">排座、日志、作业、投票，一处搞定。</p>
             <div class="ctas ui-reveal">
                 <!-- 首屏不偏向某一个工具，只放一个往下看的链接；各工具的打开按钮在下面各自的章节里 -->
                 <a class="more" href="#seats">往下看看每个工具</a>
@@ -121,6 +122,14 @@
             <p class="subhead ui-reveal">好事与糟心事分开记，按关键字搜索，按班级同步到云端，多台设备自动合并。</p>
             <div class="ctas ui-reveal"><a class="pill" href="classjournal.html">打开日志</a></div>
             <img class="shot ui-reveal" src="./assets/shot-journal.png" alt="班级日志界面：左侧目录，右侧当天记录">
+        </section>
+
+        <section class="chapter light shot-pad" id="homework">
+            <p class="eyebrow ui-reveal">作业登记</p>
+            <h2 class="headline ui-reveal">本子再乱，一点就记。</h2>
+            <p class="subhead ui-reveal">全班一屏排开，点学生，再点成绩。听写、作文、考试每次都留着，随时看一个学生的变化。</p>
+            <div class="ctas ui-reveal"><a class="pill" href="homework.html">打开作业登记</a></div>
+            <img class="shot ui-reveal" src="./assets/shot-homework.png" alt="作业登记界面：左侧全班学号与姓名，右侧成绩按钮">
         </section>
 
         <section class="chapter dark shot-pad" id="vote">
@@ -150,7 +159,7 @@
             <h3>全部工具</h3>
             <ul class="footer-dir" id="toolsContainer"></ul>
             <p>班级管理工具箱 · 纯前端，无需安装</p>
-            <p>学生姓名、日志和投票结果属于敏感信息，请始终使用私有数据仓库。</p>
+            <p>学生姓名、日志、作业成绩和投票结果属于敏感信息，请始终使用私有数据仓库。</p>
         </div>
     </footer>
 
@@ -159,6 +168,7 @@
         const tools = [
             { url: "classseats.html", title: "班级排座系统", desc: "快速生成与调整学生座位安排，支持男女生分布与小组排列" },
             { url: "classjournal.html", title: "班级日志", desc: "记录与查看班级日常事务与学生情况" },
+            { url: "homework.html", title: "作业登记", desc: "按学号或首字母快速找到学生，登记听写、作文、考试成绩并查看变化" },
             { url: "exceltrans.html", title: "表格数据处理", desc: "快速处理、转换与导出Excel表格数据" },
             { url: "vote.html", title: "班级投票系统", desc: "支持单选多选、云端保存配置与记录的实时投票工具" }
         ];

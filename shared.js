@@ -148,7 +148,8 @@
             roster: `${root}/roster.json`,
             seats: `${root}/seats`,
             votes: `${root}/votes`,
-            journal: `${root}/journal.json`
+            journal: `${root}/journal.json`,
+            homework: `${root}/homework`
         });
     }
 
