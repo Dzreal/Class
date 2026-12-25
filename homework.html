@@ -111,11 +111,10 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600}
 .who .sub.warn{color:#a34a00}
 .who .row{display:flex;gap:8px;margin-top:8px}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1;max-height:440px;grid-auto-rows:minmax(48px,1fr)}
-/* 听写：面板在侧边时 A+ 占一整行，未交、请假各占半行；面板在下方时正好 5 个一排、共 3 排 */
-.keys.dict{grid-template-columns:repeat(6,minmax(0,1fr))}.keys.dict .key{grid-column:span 2}.keys.dict .key.wide{grid-column:1/-1}.keys.dict .key.half{grid-column:span 3}
+/* 听写共 15 个键：面板在侧边时 3 个一排、共 5 排；面板在下方时 5 个一排、共 3 排 */
 .keys.essay{grid-template-columns:repeat(2,minmax(0,1fr))}
 .key{position:relative;background:var(--fill);border-radius:var(--r);font-size:25px;font-weight:600;transition:transform .1s}
-.key.wide{grid-column:1/-1}.key.word{font-size:17px;font-weight:400}
+.key.wide{grid-column:1/-1}.keys.hasd .wide:not(.word){grid-column:span 2}.key.word{font-size:17px;font-weight:400}
 .key.on{background:var(--blue);color:#fff}
 .key.cur{box-shadow:inset 0 0 0 2px var(--ink)}
 .key kbd{display:none;position:absolute;right:8px;bottom:4px;font:12px var(--font);color:var(--ink2)}
@@ -132,12 +131,11 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600}
 .pad>.keys,.pad>.kp{grid-column:2;grid-row:1/4}
 .keys{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:64px;align-content:start}
 .keys.essay{grid-template-columns:repeat(3,minmax(0,1fr))}
-.keys.dict{grid-template-columns:repeat(5,minmax(0,1fr))}.keys.dict .key,.keys.dict .key.wide,.keys.dict .key.half{grid-column:auto}
 .keys.num{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:50px}
-.keys.num .wide:not(.word){grid-column:auto;order:1}.keys.num .wide.word{grid-column:span 2}
+.keys.num .wide:not(.word){grid-column:auto;order:1}.keys.num .wide.word{grid-column:span 2}.keys.hasd .wide.word{grid-column:auto}
 .hand{display:none}}
 /* iPad mini 横屏比较矮：收紧面板，数字键盘不用滚动 */
-@media(min-width:901px) and (max-height:700px){.pad{padding:12px 16px;gap:8px}.who{min-height:68px}.who .big{font-size:28px}.keys.num{grid-auto-rows:minmax(44px,1fr)}.foot2{min-height:0}}
+@media(min-width:901px) and (max-height:750px){.pad{padding:12px 16px;gap:8px}.who{min-height:68px}.who .big{font-size:28px}.keys.num{grid-auto-rows:minmax(44px,1fr)}.foot2{min-height:0}}
 /* 手机：每行 5 个，成绩面板固定在下方 */
 @media(max-width:640px){
 .home{padding:32px 16px}
@@ -200,7 +198,7 @@ const initial=n=>{const f=n[0];if(SP[f])return SP[f];let r='#';for(const [l,c] o
 let STU=[];
 const byId=id=>STU.find(s=>s.id==id);
 // ===== 成绩按钮：每项作业选一套，也可以自己写（用空格隔开）=====
-const SETS={err:['A+ 和扣几个','A+、-1、-2……'],lv:['等级','A+、A、A-、B、C、D'],num:['数字','得分或扣分，用数字键盘']};
+const SETS={err:['A+ 和扣几个','A+、B、C、-1、-2……'],lv:['等级','A+、A、A-、B、C、D'],num:['数字','得分或扣分，用数字键盘']};
 const LV=['A+','A','A-','B','C','D'];
 const keysOf=k=>k=='lv'?LV:k.slice(2).split(' ');   // 自己写的存成 "c:优 良 中"
 const label=k=>SETS[k]?SETS[k][1]:keysOf(k).join('、');
@@ -406,7 +404,7 @@ function proj(){
 const pick=s=>`<button class="stu num${cur==s.id?' sel':''}" data-stu="${esc(s.id)}" aria-pressed="${cur==s.id}">${face(s)}</button>`;
 
 // ===== 单个学生的统计 =====
-// 把成绩变成能画的高低：听写按错几个，等级按第几档，数字按原数；未交、请假没有高低
+// 把成绩变成能画的高低：听写按错几个（B、C、D 不算个数），等级按第几档，数字按原数；未交、请假没有高低
 function val(v){
   if(v==null||v=='未交'||v=='请假')return null;
   if(P.k=='num')return isNaN(+v)?null:+v;
@@ -508,8 +506,8 @@ function pad(){
   else if(last)who=`<div class="big num"><i>${esc(last.id||'')}</i>${esc(last.text)}</div><div class="sub">${last.sub||'已保存。'}${gf?(armed?`继续点要登记 ${esc(armed)} 的人`:'先点一个成绩'):'点下一个学生'}</div>`;
   else who=gf?`<div class="big">${armed?'登记 '+esc(armed):'先点一个成绩'}</div><div class="sub">${armed?'连续点名字就行':'再连续点名字'}</div>`:`<div class="big">点一个学生</div><div class="sub">再点成绩，自动保存</div>`;
   let k;
-  if(exam)k=`<div class="kp" style="display:flex;flex-direction:column;gap:8px;flex:1"><div class="seg"><button data-act="plus" aria-pressed="${!minus}">得分</button><button data-act="minus" aria-pressed="${minus}">扣分</button></div><div class="read num">${buf?(minus?'-':'')+buf:'&nbsp;'}</div><div class="keys num">${[1,2,3,4,5,6,7,8,9,'.',0,'删除'].map(n=>`<button class="key ${n=='删除'?'word':''}" data-n="${n}">${n}</button>`).join('')}<button class="key wide ${buf&&(sel||gf)?'on':''}" data-act="ok">确定</button>${other?'<button class="key wide word free" data-act="backpad">返回常用成绩</button>':`<button class="key word" data-g="未交">未交</button><button class="key word" data-g="请假">请假</button>`}</div></div>`;
-  else if(P.k=='err')k=`<div class="keys dict">${key('A+','0','wide')}${[1,2,3,4,5,6,7,8,9,10,11].map(n=>key('-'+n,n<10?n:'')).join('')}<button class="key word" data-act="other">其他</button>${key('未交','W','word half')}${key('请假','Q','word half')}</div>`;
+  if(exam)k=`<div class="kp" style="display:flex;flex-direction:column;gap:8px;flex:1"><div class="seg"><button data-act="plus" aria-pressed="${!minus}">得分</button><button data-act="minus" aria-pressed="${minus}">扣分</button></div><div class="read num">${buf?(minus?'-':'')+buf:'&nbsp;'}</div><div class="keys num${P.k=='err'?' hasd':''}">${[1,2,3,4,5,6,7,8,9,'.',0,'删除'].map(n=>`<button class="key ${n=='删除'?'word':''}" data-n="${n}">${n}</button>`).join('')}${P.k=='err'?key('D','D'):''}<button class="key wide ${buf&&(sel||gf)?'on':''}" data-act="ok">确定</button>${other?'<button class="key wide word free" data-act="backpad">返回常用成绩</button>':`<button class="key word" data-g="未交">未交</button><button class="key word" data-g="请假">请假</button>`}</div></div>`;
+  else if(P.k=='err')k=`<div class="keys">${key('A+','0')}${key('B','B')}${key('C','C')}${[1,2,3,4,5,6,7,8,9].map(n=>key('-'+n,n)).join('')}<button class="key word" data-act="other">其他</button>${key('未交','W','word')}${key('请假','Q','word')}</div>`;
   else k=`<div class="keys essay">${keysOf(P.k).map((v,i)=>key(v,i<9?i+1:'',v.length>3?'word':'')).join('')}${key('未交','W','word')}${key('请假','Q','word')}<button class="key word wide" data-act="other">填数字</button></div>`;
   const idle=!sel&&!gf;
   return `<aside class="pad ${idle?'idle':''}">${P.k=='num'?'':`<div class="seg"><button data-act="fs" aria-pressed="${!gf}">先点人</button><button data-act="fg" aria-pressed="${gf}">先点成绩</button></div>`}
@@ -739,6 +737,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.code=='KeyW')return pickGrade('未交');if(e.code=='KeyQ')return pickGrade('请假');
+  if(P.k=='err'&&/^Key[BCD]$/.test(e.code))return pickGrade(e.code[3]);
   if(P.k=='num'||other){
     if(n)num(n);else if(e.key=='.'||e.key=='Decimal')num('.');else if(e.key=='Backspace')num('删除');
     else if(e.key=='-'){minus=!minus;draw()}else if(e.key=='Enter'){e.preventDefault();ok()}
