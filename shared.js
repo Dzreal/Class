@@ -3,6 +3,15 @@
 (function (global) {
     'use strict';
 
+    // iPad 上禁止缩放（双指缩放、双击放大、点输入框自动放大），横屏竖屏仍按屏幕宽度自适应。
+    // 手机屏幕小，保留放大功能；电脑没有触摸屏，不受影响。
+    if (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) >= 700) {
+        const viewport = document.querySelector('meta[name="viewport"]');
+        if (viewport) viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+        document.documentElement.style.touchAction = 'pan-x pan-y';
+        document.addEventListener('gesturestart', event => event.preventDefault()); // Safari 不理会上面的设置时由这里拦住
+    }
+
     function escapeHtml(value) {
         return String(value ?? '')
             .replace(/&/g, '&amp;')

@@ -659,7 +659,7 @@ async function pickCls(){
   if(n!=job||!dlg.open)return;
   if(net=='token'||net=='perm')sync();
   dlg.innerHTML=`<h2>选择班级</h2><p>${names.length?'已登录。首页只显示你选的班级。':'Class-Data 里还没有班级。先在排座页导入名单，并保存为 GitHub 班级。'}</p><div class="opts" style="margin-top:16px">${names.map(c=>{const s=c!=U.cls&&loadStore(c);
-    return `<button data-cls="${esc(c)}" aria-pressed="${c==U.cls}">${esc(c)}${s&&s.projs.some(p=>dirty(s,p))?'<span>有成绩还没上传</span>':''}</button>`}).join('')}</div><div class="bad" role="alert"></div><div class="acts" style="margin-top:0"><button class="btn" data-act="close">取消</button><button class="btn text" data-act="newtoken">重新登录</button></div>`;
+    return `<button data-cls="${esc(c)}" aria-pressed="${c==U.cls}">${esc(c)}${s&&s.projs.some(p=>dirty(s,p))?'<span>有成绩还没上传</span>':''}</button>`}).join('')}</div><div class="bad" role="alert"></div><div class="acts" style="margin-top:0">${names.length?`<button class="btn main" data-act="usecls"${names.includes(U.cls)?'':' disabled'}>确认</button>`:''}<button class="btn" data-act="close">取消</button><button class="btn text" data-act="newtoken">重新登录</button></div>`;
 }
 function askToken(msg){
   dlg.innerHTML=`<h2>登录</h2><p>登录后才能看到班级。排座、日志、投票和这里登录一次就通用，这台设备会记住。</p><label for="tk">登录密码（也可填 Token）</label><input id="tk" type="password" autocomplete="off" spellcheck="false"><div class="bad" role="alert">${esc(msg)}</div><div class="acts" style="margin-top:0"><button class="btn main" data-act="verify">登录</button><button class="btn" data-act="close">取消</button></div>`;
@@ -679,6 +679,14 @@ async function verify(){
   ClassTools.saveGitHubToken(v);if(S.cls)sync();
   if(n==job&&dlg.open)pickCls();
 }
+// 点班级只是选中，点“确认”才切换，点错了还能改
+const markCls=c=>{dlg.querySelectorAll('[data-cls]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cls==c));$('.bad').textContent='';$('[data-act=usecls]').disabled=false};
+async function useCls(){
+  const s=dlg.querySelector('[data-cls][aria-pressed=true]'),b=$('[data-act=usecls]');if(!s||b.disabled)return;
+  const list=[...dlg.querySelectorAll('[data-cls]')];
+  b.disabled=true;b.textContent='正在打开…';list.forEach(x=>x.disabled=true); // 读取名单期间不能再改选
+  try{await chooseCls(s.dataset.cls)}finally{b.disabled=false;b.textContent='确认';list.forEach(x=>x.disabled=false)}
+}
 async function chooseCls(c){
   const n=++job,bad=$('.bad');bad.textContent='';if(!ClassTools.getClassDataPaths(c)){bad.textContent='这个班级的名称不能用。';return}
   if(c==U.cls)return dlg.close();
@@ -690,7 +698,7 @@ async function chooseCls(c){
   if(S.cls)store(S);
   S=s;U.cls=c;pref();STU=toStu(S.students);P=W=null;hist=[];net='ok';dlg.close();home();sync();
 }
-const ACT={pickcls:pickCls,verify,newtoken(){askToken('')},syncinfo(){if(S.conf.length)askConf();else if(!token||net=='token'||net=='perm')askToken('');else sync()},home(){dlg.close();sel=0;home();sync();scrollTo(0,0)},close(){dlg.close()},finish,create(){form(null)},edit(){form(P)},back(){dlg.close();sel=0;W=null;proj();sync();scrollTo(0,0);if(S.conf.length)askConf()},start,editrec(){recForm(W.name)},delrec(){askDel({w:W})},saverec(){W.name=$('#rnm').value.trim()||W.name;save();dlg.close();draw()},rowdel(){},dodel:doDel,del(){askDel({p:P})},saveform:saveForm,
+const ACT={pickcls:pickCls,usecls:useCls,verify,newtoken(){askToken('')},syncinfo(){if(S.conf.length)askConf();else if(!token||net=='token'||net=='perm')askToken('');else sync()},home(){dlg.close();sel=0;home();sync();scrollTo(0,0)},close(){dlg.close()},finish,create(){form(null)},edit(){form(P)},back(){dlg.close();sel=0;W=null;proj();sync();scrollTo(0,0);if(S.conf.length)askConf()},start,editrec(){recForm(W.name)},delrec(){askDel({w:W})},saverec(){W.name=$('#rnm').value.trim()||W.name;save();dlg.close();draw()},rowdel(){},dodel:doDel,del(){askDel({p:P})},saveform:saveForm,
   hand(){U.left=!U.left;pref();draw()},undo,ok,
   fs(){first='stu';armed='';last=null;ask=null;other=false;draw()},fg(){first='grade';sel=0;last=null;other=false;draw()},
   plus(){minus=false;draw()},minus(){minus=true;draw()},other(){if(!sel&&first!='grade')return;other=true;minus=true;buf='';draw()},backpad(){other=false;buf='';draw()},
@@ -705,7 +713,7 @@ document.addEventListener('click',e=>{
   else if(d.view){view=d.view;proj()}
   else if(d.proj){P=S.projs.find(p=>p.id==d.proj);sync();view='rec';cur=0;proj();scrollTo(0,0)}
   else if(d.stu)pickStu(d.stu);else if(d.g)pickGrade(d.g);else if(d.n)num(d.n);
-  else if(d.cls)chooseCls(d.cls);
+  else if(d.cls)markCls(d.cls);
   else if(d.conf)useConf(+d.conf,d.use=='m');
   else if(d.sort){U.sort=d.sort;pref();draw()}
   else if(d.open)open(S.works.find(w=>w.id==d.open));
