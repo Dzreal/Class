@@ -62,10 +62,20 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600}
 .pw{-webkit-text-security:disc;letter-spacing:.2em}.bad{color:var(--red);min-height:24px;margin-top:8px;font-size:15px}
 .list .t{flex:1}.list .t b{font-weight:600;display:block}.list .t span,.list .s{color:var(--ink2);font-size:15px}.list .t .ap{font-weight:400;margin-left:12px;white-space:nowrap}
 .list .s.go{color:#06c}.list .s{white-space:nowrap}.list .s i{font-style:normal}
+/* 每次记录右边的“统计”：左滑删除时先藏起来 */
+.rl .go1{padding-right:104px}.tj{position:absolute;right:16px;top:50%;margin-top:-22px}
+.row.drag .tj,.row.open .tj{visibility:hidden}
+/* 统计：左边成绩和人数，右边名字 */
+.gh{display:flex;align-items:center;gap:12px}.gh h2{flex:1}
+.gps{margin-top:16px}.gp{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--hair)}
+.gp b{display:block;font-size:24px;font-weight:600;line-height:1.2}.gp div span{font-size:14px;color:var(--ink2)}
+.gp p{margin:0;color:var(--ink);font-size:17px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px 12px;align-content:start}.gp p span{white-space:nowrap}
+.gp i{font-style:normal;color:var(--ink2);display:inline-block;min-width:1.7em}.gp.m b{color:var(--red)}.gp.no b{font-size:19px;color:var(--ink2)}
 .foot{margin-top:24px;color:var(--ink2);font-size:14px}
 
 /* 同步状态：平时是一行灰色小字，需要处理时变红、可以点 */
 .sync{display:block;font-size:13px;line-height:1.35;color:var(--ink2);cursor:default;text-align:left;white-space:nowrap}
+.sync:empty{display:none}
 .sync.bad{color:var(--red);cursor:pointer;white-space:normal}
 .bar .prog{line-height:1.2}.bar .sync{margin:2px auto 0;text-align:center}
 .cf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--hair)}.cf>span{flex:1 1 160px;text-align:left}.cf b{display:block;font-size:17px;font-weight:600;color:var(--ink)}
@@ -139,7 +149,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600}
 /* 手机：每行 5 个，成绩面板固定在下方 */
 @media(max-width:640px){
 .home{padding:32px 16px}
-.list .go1{padding:14px 16px;gap:12px}.list .s i{display:none}
+.list .go1{padding:14px 16px;gap:12px}.list.rl .go1{padding-right:88px}.tj{right:12px}.gp{grid-template-columns:64px minmax(0,1fr);gap:12px}.gp p{grid-template-columns:repeat(2,minmax(0,1fr))}.list .s i{display:none}
 .bar{flex-wrap:wrap;padding:6px 12px;gap:6px}.name{flex:1 0 calc(100% - 170px);max-width:calc(100% - 160px)}.prog{margin:0;font-size:15px}.prog b{font-size:19px}.bar .btn,.bar .seg{flex:1 1 auto;padding-inline:10px}.bar .seg{padding:2px}.bar .seg button{flex:1;padding:0 4px}
 .grid,.grid.fit{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:78px;align-content:start;padding:10px;gap:6px}
 .pad{display:flex;padding:10px 12px;gap:6px;max-height:54dvh}.who{min-height:48px}.who .big{font-size:22px}.who .sub{margin:0;font-size:14px}
@@ -224,9 +234,8 @@ STU=toStu(S.students);
 let full=false; // 这台设备的浏览器空间是否满了
 const store=s=>{try{localStorage.setItem(DB+s.cls,JSON.stringify(s));full=false}catch(e){full=true}};
 const pref=()=>{try{localStorage.setItem(PREF,JSON.stringify(U))}catch(e){}};
-// 每点一下都先存在本机，停下几秒后再传到云端；一直在点的话，最多隔 15 秒也会传一次
-let timer=0,first0=0;
-const save=()=>{store(S);const t=Date.now();first0=first0||t;clearTimeout(timer);timer=setTimeout(sync,Math.min(3000,Math.max(0,first0+15000-t)));badge()};
+// 每点一下都先存在本机。登记过程中不上传，点“完成”保存返回（或离开页面）时一次传到云端
+const save=()=>{store(S);W?badge():sync()};
 const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
 
 // ===== 云端：私有仓库 Class-Data，每项作业一个文件 classes/班级/homework/编号.json =====
@@ -290,7 +299,6 @@ async function pull(s,id){const f=await getJson(`${dirOf(s)}/${id}.json`);merge(
 let net='ok',busy=null,again=false; // net：ok 已同步，off 没网，token 失效，perm 没有写入权限，err 其他
 const stale=s=>s!==S; // 同步途中换了班级，就停下
 function sync(){
-  clearTimeout(timer);first0=0;
   if(!S.cls||!token){badge();return Promise.resolve()}
   if(busy){again=true;return busy}
   busy=round(S).then(()=>{net='ok'},e=>{const c=e&&e.code;if(c===undefined)console.error(e);net=c===0?'off':c==401?'token':c==403||c==404?'perm':'err'})
@@ -353,9 +361,10 @@ function state(){
   if(S.conf.length)return [`${S.conf.length} 个成绩两台设备记得不一样，点这里选`,'bad'];
   if(!token||net=='token')return ['登录失效，点这里重新登录','bad'];
   if(net=='perm')return ['登录的 Token 不能写入 Class-Data，成绩只存在这台设备','bad'];
+  if(W)return ['','']; // 登记时不显示，免得文字一直变
   if(net=='off')return ['没有网络，已存在这台设备',''];
   if(net=='err')return ['云端暂时连不上，已存在这台设备',''];
-  if(busy||S.projs.some(p=>dirty(S,p)))return ['已存在这台设备，正在上传',''];
+  if(S.projs.some(p=>dirty(S,p)))return ['正在保存到云端',''];
   return ['已保存到云端',''];
 }
 const badge=()=>{const el=$('#sync');if(!el)return;const [t,c]=state();if(el.textContent!=t)el.textContent=t;el.className='sync '+c};
@@ -398,7 +407,7 @@ function proj(){
   <div class="seg"><button data-view="rec" aria-pressed="${view=='rec'}">每次记录</button><button data-view="stu" aria-pressed="${view=='stu'}">看学生</button></div></div>
   ${SYNC}
   ${view=='rec'?`<div class="start"><label for="rn">这一次的名称，默认是今天的日期<input id="rn" value="${esc(nextName())}" maxlength="40" autocomplete="off"></label><button class="btn main" data-act="start">开始登记</button></div>
-  ${ws.length?'':'<p class="empty">登记过的每一次都会列在这里。</p>'}<div class="list">${ws.map(w=>`<div class="row"><button class="go1" data-open="${w.id}"><span class="t"><b>${esc(w.name)}${w.name.startsWith(w.date)?aplus(w):''}</b>${w.name.startsWith(w.date)?'':`<span>${esc(w.date)}${aplus(w)}</span>`}</span>${status(w)}</button>${DEL}</div>`).join('')}</div>`
+  ${ws.length?'':'<p class="empty">登记过的每一次都会列在这里。</p>'}<div class="list rl">${ws.map(w=>`<div class="row"><button class="go1" data-open="${w.id}"><span class="t"><b>${esc(w.name)}${w.name.startsWith(w.date)?aplus(w):''}</b>${w.name.startsWith(w.date)?'':`<span>${esc(w.date)}${aplus(w)}</span>`}</span>${status(w)}</button>${count(w)?`<button class="btn tj" data-tj="${w.id}" aria-label="统计 ${esc(w.name)}">统计</button>`:''}${DEL}</div>`).join('')}</div>`
   :`<div class="stat"><div><div class="seg" style="display:flex;margin-bottom:10px" aria-label="排列方式"><button style="flex:1" data-sort="id" aria-pressed="${U.sort=='id'}">学号</button><button style="flex:1" data-sort="name" aria-pressed="${U.sort=='name'}">首字母</button></div><section class="pick" aria-label="选择学生">${cells(pick,matchMedia('(min-width:641px) and (max-width:900px)').matches?10:5)}</section></div>
   <section class="one" id="one">${one()}</section></div>`}</main>`;
   fit();badge();if(view=='stu'&&cur)chart();
@@ -523,7 +532,7 @@ function draw(){
   <button class="back" data-act="back" aria-label="返回这项作业">${BACK}</button><button class="name" data-act="editrec" aria-label="修改这一次的名称"><b>${esc(W.name)}</b><span>${W.name.startsWith(W.date)?'':esc(W.date)+'　'}${esc(P.name)}</span></button>
   <div class="prog num">${n==STU.length?'<b>全部登记完</b>':`还剩 <b>${STU.length-n}</b> 人`}${SYNC}</div>
   <div class="seg" aria-label="排列方式"><button data-sort="id" aria-pressed="${U.sort=='id'}">学号</button><button data-sort="name" aria-pressed="${U.sort=='name'}">首字母</button></div>
-  <button class="btn main" data-act="finish">完成</button></header>
+  <button class="btn" data-act="groups">统计</button><button class="btn main" data-act="finish">完成</button></header>
   <section class="grid fit" aria-label="全班学生">${cells()}</section>${pad()}</div>`;
   fit();badge();$('.grid').scrollTop=top;hitId=0;
 }
@@ -555,6 +564,14 @@ function pickGrade(v){
 function num(n){if(n=='删除')buf=buf.slice(0,-1);else if(n=='.'){if(buf&&!buf.includes('.'))buf+='.'}else if(buf.replace('.','').length<4)buf=(buf=='0'?'':buf)+n;draw()}
 function ok(){const x=parseFloat(buf);if(isNaN(x))return;pickGrade((minus&&x?'-':'')+x)}
 function open(w){W=w;sel=0;armed='';first='stu';buf='';hist=[];last=null;ask=null;typed='';other=false;draw()}
+
+// ===== 统计：按成绩分组，列出每组的名字 =====
+function groups(w){
+  const m={};STU.forEach(s=>{const v=w.g[s.id];if(v)(m[v]=m[v]||[]).push(s)});
+  const no=STU.filter(s=>!w.g[s.id]),row=(v,a,c='')=>`<div class="gp ${c}"><div><b>${esc(v)}</b><span>${a.length} 人</span></div><p>${a.map(s=>`<span><i>${esc(s.id)}</i>${esc(s.name)}</span>`).join('')}</p></div>`;
+  dlg.innerHTML=`<div class="gh"><h2>${esc(w.name)}</h2><button class="btn" data-act="close">关闭</button></div><p>${esc(P.name)}，已登记 ${count(w)} 人</p><div class="gps num">${tally(m).map(([v,a])=>row(v,a,v=='未交'?'m':'')).join('')}${no.length?row('没登记',no,'no'):''}</div>`;
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+}
 
 // ===== 完成时：处理剩下的人 + 看结果 =====
 function finish(){
@@ -589,7 +606,8 @@ function recForm(name){
   dlg.innerHTML=`<h2>这一次</h2><label for="rnm">名称</label><input id="rnm" value="${esc(name)}" maxlength="40" autocomplete="off"><div class="acts"><button class="btn main" data-act="saverec">保存</button><button class="btn" data-act="close">取消</button><button class="btn danger" data-act="delrec">删除这一次</button></div>`;
   if(!dlg.open)dlg.showModal();
 }
-function start(){const w={id:newId(),pid:P.id,name:$('#rn').value.trim()||nextName(),date:today(),g:{}};S.works.unshift(w);save();open(w)}
+function start(){ // 新记录等登记完再一起上传
+  const w={id:newId(),pid:P.id,name:$('#rn').value.trim()||nextName(),date:today(),g:{}};S.works.unshift(w);store(S);open(w)}
 
 // ===== 删除：都要输入密码 =====
 // 密码放在私有仓库 Class-Data 根目录的 homeworkdeletepassword.json 里，不写进公开的网页代码；读不到密码就不能删
@@ -617,7 +635,7 @@ async function doDel(){
     s.gone[x.p.id]=Date.now();dropProj(s,s.projs.find(p=>p.id==x.p.id)||x.p);if(P&&P.id==x.p.id)P=W=null;
   }else{s.works=s.works.filter(w=>w.id!=x.w.id);s.conf=s.conf.filter(c=>c.w!=x.w.id);W=null}
   D=null;dlg.close();if(s!==S)return store(s);
-  save();sync();P?proj():home();
+  save();P?proj():home();
 }
 const rowItem=el=>{const b=el.querySelector('.go1').dataset;return b.proj?{p:S.projs.find(p=>p.id==b.proj)}:{w:S.works.find(w=>w.id==b.open)}};
 const shut=()=>{document.querySelectorAll('.row.open').forEach(x=>x.classList.remove('open'));document.querySelector('.menu')?.remove()};
@@ -698,7 +716,7 @@ async function chooseCls(c){
   if(S.cls)store(S);
   S=s;U.cls=c;pref();STU=toStu(S.students);P=W=null;hist=[];net='ok';dlg.close();home();sync();
 }
-const ACT={pickcls:pickCls,usecls:useCls,verify,newtoken(){askToken('')},syncinfo(){if(S.conf.length)askConf();else if(!token||net=='token'||net=='perm')askToken('');else sync()},home(){dlg.close();sel=0;home();sync();scrollTo(0,0)},close(){dlg.close()},finish,create(){form(null)},edit(){form(P)},back(){dlg.close();sel=0;W=null;proj();sync();scrollTo(0,0);if(S.conf.length)askConf()},start,editrec(){recForm(W.name)},delrec(){askDel({w:W})},saverec(){W.name=$('#rnm').value.trim()||W.name;save();dlg.close();draw()},rowdel(){},dodel:doDel,del(){askDel({p:P})},saveform:saveForm,
+const ACT={pickcls:pickCls,usecls:useCls,verify,newtoken(){askToken('')},syncinfo(){if(S.conf.length)askConf();else if(!token||net=='token'||net=='perm')askToken('');else sync()},home(){dlg.close();sel=0;home();sync();scrollTo(0,0)},close(){dlg.close()},finish,groups(){groups(W)},create(){form(null)},edit(){form(P)},back(){dlg.close();sel=0;W=null;proj();sync();scrollTo(0,0);if(S.conf.length)askConf()},start,editrec(){recForm(W.name)},delrec(){askDel({w:W})},saverec(){W.name=$('#rnm').value.trim()||W.name;save();dlg.close();draw()},rowdel(){},dodel:doDel,del(){askDel({p:P})},saveform:saveForm,
   hand(){U.left=!U.left;pref();draw()},undo,ok,
   fs(){first='stu';armed='';last=null;ask=null;other=false;draw()},fg(){first='grade';sel=0;last=null;other=false;draw()},
   plus(){minus=false;draw()},minus(){minus=true;draw()},other(){if(!sel&&first!='grade')return;other=true;minus=true;buf='';draw()},backpad(){other=false;buf='';draw()},
@@ -714,6 +732,7 @@ document.addEventListener('click',e=>{
   else if(d.proj){P=S.projs.find(p=>p.id==d.proj);sync();view='rec';cur=0;proj();scrollTo(0,0)}
   else if(d.stu)pickStu(d.stu);else if(d.g)pickGrade(d.g);else if(d.n)num(d.n);
   else if(d.cls)markCls(d.cls);
+  else if(d.tj)groups(S.works.find(w=>w.id==d.tj));
   else if(d.conf)useConf(+d.conf,d.use=='m');
   else if(d.sort){U.sort=d.sort;pref();draw()}
   else if(d.open)open(S.works.find(w=>w.id==d.open));
@@ -749,8 +768,8 @@ document.addEventListener('keydown',e=>{
 home();
 
 // ===== 什么时候和云端对一次 =====
-// 打开页面、切回来、恢复网络时；开着的时候每 25 秒看一次另一台设备有没有新登记的
-const wake=()=>{if(S.cls&&token&&net!='token'&&document.visibilityState=='visible')sync()};
+// 打开页面、切走切回、恢复网络时；停在列表页时每 25 秒看一次另一台设备有没有新登记的，登记过程中不看
+const wake=()=>{if(!W&&S.cls&&token&&net!='token'&&document.visibilityState=='visible')sync()};
 document.addEventListener('visibilitychange',()=>{if(S.cls&&token)sync()}); // 切走时也传一次，把刚登记的送上去
 addEventListener('online',wake);
 addEventListener('offline',()=>{net='off';badge()});
