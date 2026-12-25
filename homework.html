@@ -60,7 +60,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600}
 .menu button{display:block;width:100%;min-height:40px;padding:0 14px;border-radius:6px;text-align:left;font-size:15px;color:var(--red)}
 .menu button:hover,.menu button:focus-visible{background:var(--fill)}
 .pw{-webkit-text-security:disc;letter-spacing:.2em}.bad{color:var(--red);min-height:24px;margin-top:8px;font-size:15px}
-.list .t{flex:1}.list .t b{font-weight:600;display:block}.list .t span,.list .s{color:var(--ink2);font-size:15px}
+.list .t{flex:1}.list .t b{font-weight:600;display:block}.list .t span,.list .s{color:var(--ink2);font-size:15px}.list .t .ap{font-weight:400;margin-left:12px;white-space:nowrap}
 .list .s.go{color:#06c}.list .s{white-space:nowrap}.list .s i{font-style:normal}
 .foot{margin-top:24px;color:var(--ink2);font-size:14px}
 
@@ -377,6 +377,8 @@ const left=()=>STU.filter(s=>!W.g[s.id]);
 const DEL='<button class="del" data-act="rowdel" tabindex="-1">删除</button>';
 const recs=p=>S.works.filter(w=>w.pid==p.id).sort((a,b)=>b.id-a.id); // 最新的在最前
 const status=w=>{const n=STU.length-count(w),m=STU.filter(s=>w.g[s.id]=='未交').length;return `<span class="s num ${n?'go':''}">${n?`还剩 ${n} 人<i>，继续登记</i>`:m?`${m} 人未交`:'全部登记完'}</span>`};
+// 听写：已经登记过成绩的那一次，在日期后面写有几人 A+
+const aplus=w=>P.k=='err'&&count(w)?`<span class="ap num">${STU.filter(s=>w.g[s.id]=='A+').length} 人 A+</span>`:'';
 function home(){
   W=null;P=null;
   if(!S.cls){app.innerHTML=`<main class="home"><h1>作业登记</h1><p class="empty" style="margin:16px 0 24px">先登录，再选要登记的班级。选好后这台设备会记住，下次直接打开。</p><button class="btn main" style="min-height:48px;padding:0 22px;font-size:17px" data-act="pickcls">选择班级</button></main>`;return}
@@ -396,7 +398,7 @@ function proj(){
   <div class="seg"><button data-view="rec" aria-pressed="${view=='rec'}">每次记录</button><button data-view="stu" aria-pressed="${view=='stu'}">看学生</button></div></div>
   ${SYNC}
   ${view=='rec'?`<div class="start"><label for="rn">这一次的名称，默认是今天的日期<input id="rn" value="${esc(nextName())}" maxlength="40" autocomplete="off"></label><button class="btn main" data-act="start">开始登记</button></div>
-  ${ws.length?'':'<p class="empty">登记过的每一次都会列在这里。</p>'}<div class="list">${ws.map(w=>`<div class="row"><button class="go1" data-open="${w.id}"><span class="t"><b>${esc(w.name)}</b>${w.name.startsWith(w.date)?'':`<span>${esc(w.date)}</span>`}</span>${status(w)}</button>${DEL}</div>`).join('')}</div>`
+  ${ws.length?'':'<p class="empty">登记过的每一次都会列在这里。</p>'}<div class="list">${ws.map(w=>`<div class="row"><button class="go1" data-open="${w.id}"><span class="t"><b>${esc(w.name)}${w.name.startsWith(w.date)?aplus(w):''}</b>${w.name.startsWith(w.date)?'':`<span>${esc(w.date)}${aplus(w)}</span>`}</span>${status(w)}</button>${DEL}</div>`).join('')}</div>`
   :`<div class="stat"><div><div class="seg" style="display:flex;margin-bottom:10px" aria-label="排列方式"><button style="flex:1" data-sort="id" aria-pressed="${U.sort=='id'}">学号</button><button style="flex:1" data-sort="name" aria-pressed="${U.sort=='name'}">首字母</button></div><section class="pick" aria-label="选择学生">${cells(pick,matchMedia('(min-width:641px) and (max-width:900px)').matches?10:5)}</section></div>
   <section class="one" id="one">${one()}</section></div>`}</main>`;
   fit();badge();if(view=='stu'&&cur)chart();
