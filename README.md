@@ -1,6 +1,6 @@
 # 班级管理工具箱
 
-一组面向个人教学工作的纯前端工具。项目只使用 HTML、CSS 和原生 JavaScript，不需要安装依赖、数据库或后端服务，可直接部署到 GitHub Pages、Cloudflare Pages 等静态托管平台。
+一组面向个人教学工作的纯前端工具。项目只使用 HTML、CSS 和原生 JavaScript，不需要安装依赖或数据库。网站部署在 Cloudflare 上，除了核对登录密码的一小段 `worker/index.js`，没有其他后端。
 
 Excel 解析库随网站一起托管，所有页面都不依赖外部 CDN。手机端拖拽由页面自带的触摸处理实现。
 
@@ -41,6 +41,19 @@ Excel 解析库随网站一起托管，所有页面都不依赖外部 CDN。手�
 四个云端工具共用同一份 Token。Token 保存在当前设备浏览器中，请勿在公共电脑使用，也不要把 Token 写进代码、截图或 Git 提交。怀疑泄露时应立即在 GitHub 撤销。
 
 投票页面中的管理员密码只是个人设备上的“配置界面锁”，真正决定云端权限的是 GitHub Token。
+
+## 用自设密码登录
+
+新设备上只要输入自设的登录密码，不必手填 Token。密码由 Cloudflare 上的 `worker/index.js` 核对，通过后把 Token 发回这台设备保存。填 Token 的方式仍然可用。
+
+首次使用需在 Cloudflare 后台打开 Worker `class`，进入 Settings → Variables and Secrets，添加两个类型为 Secret 的变量：
+
+- `LOGIN_PASSWORD`：登录密码，至少 8 位。知道它的人就能读写全部班级数据，请勿与其他密码相同。
+- `GITHUB_TOKEN`：上一节创建的 Token。
+
+同一网络连续输错 5 次锁定 15 分钟；所有网络一小时内共输错 30 次，全部锁定 1 小时。Token 到期后只需更换 `GITHUB_TOKEN`，各设备再输一次密码。修改密码不会让已登录的设备退出；设备丢失时应在 GitHub 撤销 Token。
+
+`wrangler.jsonc` 是部署配置，`.assetsignore` 列出不公开发布的文件。
 
 ## 本地预览
 

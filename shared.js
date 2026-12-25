@@ -224,6 +224,44 @@
         else localStorage.removeItem(SHARED_TOKEN_KEY);
     }
 
+    // 登录框里可以填自设密码，也可以直接填 Token（备用）。返回可用的 Token，失败时抛出能直接显示的中文提示。
+    // 密码由 Cloudflare 上的 worker/index.js 核对，核对通过才发回 Token；网页里不含密码和 Token。
+    const TOKEN_PATTERN = /^(gh[a-z]_|github_pat_)|^[0-9a-f]{40}$/;
+    let pendingLogin = null;
+
+    function resolveGitHubToken(input) {
+        const value = String(input ?? '').trim();
+        if (TOKEN_PATTERN.test(value)) return Promise.resolve(value);
+        // 同一个密码正在核对时不重复提交，免得一次输错被算成两次
+        if (pendingLogin && pendingLogin.value === value) return pendingLogin.promise;
+        const current = { value, promise: null };
+        current.promise = loginWithPassword(value).finally(() => { if (pendingLogin === current) pendingLogin = null; });
+        pendingLogin = current;
+        return current.promise;
+    }
+
+    async function loginWithPassword(password) {
+        if (!password) throw new Error('请先输入密码。');
+        let response;
+        try {
+            response = await fetch('./api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password }),
+                cache: 'no-store'
+            });
+        } catch (error) {
+            throw new Error('连不上网络，请检查后再试。');
+        }
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.token) return data.token;
+        if (data.error === 'wrong') throw Object.assign(new Error(`密码不对，还可以试 ${data.left} 次。`), { wrongPassword: true });
+        if (data.error === 'locked') throw new Error(`输错次数太多，请 ${data.minutes} 分钟后再试。`);
+        if (data.error === 'setup') throw new Error('还没有在 Cloudflare 设置登录密码，请先用 Token 登录。');
+        if (data.error === 'short') throw new Error('Cloudflare 里设置的登录密码不足 8 位，请先改长。');
+        throw new Error('这里暂时不能用密码登录，请改用 Token。');
+    }
+
     // 创建一个设备本地的滚动备份仓库，仅用于误操作恢复；云端 GitHub 仍是跨设备数据源。
     function createJsonBackupManager(storageKey, maxBackups = 10) {
         function list() {
@@ -381,6 +419,7 @@
         readSpreadsheetRows,
         saveCurrentStudentListFile,
         saveGitHubToken,
+        resolveGitHubToken,
         shuffleInPlace,
         studentListSchemaVersion: STUDENT_LIST_SCHEMA_VERSION,
         validateCloudFileName,

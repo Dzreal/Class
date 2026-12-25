@@ -346,8 +346,8 @@ function refresh(){
 function state(){
   if(full)return ['这台设备的浏览器空间满了，成绩没存住','bad'];
   if(S.conf.length)return [`${S.conf.length} 个成绩两台设备记得不一样，点这里选`,'bad'];
-  if(!token||net=='token')return ['Token 失效，点这里重新填写','bad'];
-  if(net=='perm')return ['Token 不能写入 Class-Data，成绩只存在这台设备','bad'];
+  if(!token||net=='token')return ['登录失效，点这里重新登录','bad'];
+  if(net=='perm')return ['登录的 Token 不能写入 Class-Data，成绩只存在这台设备','bad'];
   if(net=='off')return ['没有网络，已存在这台设备',''];
   if(net=='err')return ['云端暂时连不上，已存在这台设备',''];
   if(busy||S.projs.some(p=>dirty(S,p)))return ['已存在这台设备，正在上传',''];
@@ -374,7 +374,7 @@ const recs=p=>S.works.filter(w=>w.pid==p.id).sort((a,b)=>b.id-a.id); // 最新�
 const status=w=>{const n=STU.length-count(w),m=STU.filter(s=>w.g[s.id]=='未交').length;return `<span class="s num ${n?'go':''}">${n?`还剩 ${n} 人<i>，继续登记</i>`:m?`${m} 人未交`:'全部登记完'}</span>`};
 function home(){
   W=null;P=null;
-  if(!S.cls){app.innerHTML=`<main class="home"><h1>作业登记</h1><p class="empty" style="margin:16px 0 24px">先核实 Token，再选要登记的班级。选好后这台设备会记住，下次直接打开。</p><button class="btn main" style="min-height:48px;padding:0 22px;font-size:17px" data-act="pickcls">选择班级</button></main>`;return}
+  if(!S.cls){app.innerHTML=`<main class="home"><h1>作业登记</h1><p class="empty" style="margin:16px 0 24px">先登录，再选要登记的班级。选好后这台设备会记住，下次直接打开。</p><button class="btn main" style="min-height:48px;padding:0 22px;font-size:17px" data-act="pickcls">选择班级</button></main>`;return}
   const ps=S.projs;
   app.innerHTML=`<main class="home"><div class="top"><h1>作业登记</h1><button class="btn main" data-act="create">新建作业</button></div>
   <div class="cls"><span>${esc(S.cls)}，${STU.length} 人</span><button class="btn text" data-act="pickcls">换班级</button></div>${SYNC}
@@ -598,7 +598,7 @@ async function doDel(){
   const no=t=>{if(!i.isConnected)return;b.disabled=false;b.textContent='删除';$('.bad').textContent=t;i.value='';i.focus()};
   if(!i.value)return no('请输入密码。');
   b.disabled=true;b.textContent='正在删除…';$('.bad').textContent='';
-  let pass;try{pass=String((await getJson(PASSFILE)).data.password||'')}catch(e){return no(e.code===0?'没有网络，暂时不能删除。':e.code==401?'Token 失效，暂时不能删除。':'读不到 Class-Data 里的删除密码，暂时不能删除。')}
+  let pass;try{pass=String((await getJson(PASSFILE)).data.password||'')}catch(e){return no(e.code===0?'没有网络，暂时不能删除。':e.code==401?'登录失效，暂时不能删除。':'读不到 Class-Data 里的删除密码，暂时不能删除。')}
   if(!i.isConnected||!dlg.open)return;
   if(!pass)return no('Class-Data 里还没有设置删除密码。');
   if(i.value!=pass)return no('密码不对，再输一次。');
@@ -638,7 +638,7 @@ const swiping=()=>!!(sw&&sw.on)||!!document.querySelector('.row.open,.menu');
 const swEnd=()=>{if(!sw||!sw.on)return;const {row,b,to,v}=sw;row.classList.remove('drag');b.style.transform='';row.classList.toggle('open',v<-.3||(v<=.3&&to<-48));sw={touch:true}};
 document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
 
-// ===== 选班级：先核实 Token，再列出 Class-Data 里的班级，由老师选一个 =====
+// ===== 选班级：先登录，再列出 Class-Data 里的班级，由老师选一个 =====
 let job=0; // 打开弹窗后又关掉或重来，旧的结果就不再显示
 async function pickCls(){
   const n=++job;if(!token)return askToken('');
@@ -647,24 +647,28 @@ async function pickCls(){
   let names;
   try{names=(await api(file('classes'))).filter(x=>x.type=='dir').map(x=>x.name)}
   catch(e){if(n!=job||!dlg.open)return;
-    if(e.code==401||e.code==403||e.code==404)return askToken('Token 无效，或没有权限访问 Class-Data。');
+    if(e.code==401||e.code==403||e.code==404)return askToken('登录已失效或无权访问 Class-Data，请重新输入密码。');
     dlg.innerHTML='<h2>没有读到班级</h2><p>请检查网络后再试。</p><div class="acts"><button class="btn main" data-act="pickcls">再试一次</button><button class="btn" data-act="close">取消</button></div>';return}
   if(n!=job||!dlg.open)return;
   if(net=='token'||net=='perm')sync();
-  dlg.innerHTML=`<h2>选择班级</h2><p>${names.length?'Token 已核实。首页只显示你选的班级。':'Class-Data 里还没有班级。先在排座页导入名单，并保存为 GitHub 班级。'}</p><div class="opts" style="margin-top:16px">${names.map(c=>{const s=c!=U.cls&&loadStore(c);
-    return `<button data-cls="${esc(c)}" aria-pressed="${c==U.cls}">${esc(c)}${s&&s.projs.some(p=>dirty(s,p))?'<span>有成绩还没上传</span>':''}</button>`}).join('')}</div><div class="bad" role="alert"></div><div class="acts" style="margin-top:0"><button class="btn" data-act="close">取消</button><button class="btn text" data-act="newtoken">换 Token</button></div>`;
+  dlg.innerHTML=`<h2>选择班级</h2><p>${names.length?'已登录。首页只显示你选的班级。':'Class-Data 里还没有班级。先在排座页导入名单，并保存为 GitHub 班级。'}</p><div class="opts" style="margin-top:16px">${names.map(c=>{const s=c!=U.cls&&loadStore(c);
+    return `<button data-cls="${esc(c)}" aria-pressed="${c==U.cls}">${esc(c)}${s&&s.projs.some(p=>dirty(s,p))?'<span>有成绩还没上传</span>':''}</button>`}).join('')}</div><div class="bad" role="alert"></div><div class="acts" style="margin-top:0"><button class="btn" data-act="close">取消</button><button class="btn text" data-act="newtoken">重新登录</button></div>`;
 }
 function askToken(msg){
-  dlg.innerHTML=`<h2>核实 Token</h2><p>核实后才能看到班级。和排座、日志、投票共用同一个 Token，填过一次就不用再填。</p><label for="tk">Token</label><input id="tk" type="password" autocomplete="off" spellcheck="false" value="${esc(token)}"><div class="bad" role="alert">${esc(msg)}</div><div class="acts" style="margin-top:0"><button class="btn main" data-act="verify">核实 Token</button><button class="btn" data-act="close">取消</button></div>`;
+  dlg.innerHTML=`<h2>登录</h2><p>登录后才能看到班级。排座、日志、投票和这里登录一次就通用，这台设备会记住。</p><label for="tk">登录密码（也可填 Token）</label><input id="tk" type="password" autocomplete="off" spellcheck="false"><div class="bad" role="alert">${esc(msg)}</div><div class="acts" style="margin-top:0"><button class="btn main" data-act="verify">登录</button><button class="btn" data-act="close">取消</button></div>`;
   if(!dlg.open)dlg.showModal();$('#tk').focus();
 }
 async function verify(){
-  const i=$('#tk'),b=$('[data-act=verify]'),v=i.value.trim(),n=++job,old=token;if(b.disabled)return;
-  if(!v){$('.bad').textContent='请先填写 Token。';return i.focus()}
-  b.disabled=true;b.textContent='正在核实…';token=v;
+  const i=$('#tk'),b=$('[data-act=verify]'),n=++job,old=token;let v=i.value.trim();if(b.disabled)return;
+  if(!v){$('.bad').textContent='请先输入密码。';return i.focus()}
+  b.disabled=true;b.textContent='正在登录…';
+  // 填的是密码就换成 Token，填的是 Token 则原样使用
+  try{v=await ClassTools.resolveGitHubToken(v)}catch(e){
+    if(n!=job||!dlg.open)return;b.disabled=false;b.textContent='登录';$('.bad').textContent=e.message;return i.focus()}
+  token=v;
   try{await api('')}catch(e){
-    token=old;if(n!=job||!dlg.open)return;b.disabled=false;b.textContent='核实 Token';
-    $('.bad').textContent=e.code===0?'连不上网络，请检查后再试。':'Token 无效，或没有权限访问 Class-Data。';return i.focus()}
+    token=old;if(n!=job||!dlg.open)return;b.disabled=false;b.textContent='登录';
+    $('.bad').textContent=e.code===0?'连不上网络，请检查后再试。':'登录已失效或无权访问 Class-Data，请重新输入密码。';return i.focus()}
   ClassTools.saveGitHubToken(v);if(S.cls)sync();
   if(n==job&&dlg.open)pickCls();
 }

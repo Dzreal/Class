@@ -158,10 +158,11 @@
         <div class="left-panel-content">
             <div id="loginView">
                 <h2 style="text-align: center; margin-top: 0; color: #1d1d1f;">管理员权限验证</h2>
-                <input type="password" id="ghTokenLogin" placeholder="GitHub Token (新设备首次需填)" autocomplete="off" style="margin-bottom: 10px;" onchange="syncTokenAndCheck()">
+                <input type="password" id="ghTokenLogin" placeholder="登录密码（也可填 Token）" autocomplete="off" style="margin-bottom: 10px;" onchange="syncTokenAndCheck()">
+                <p id="ghLoginStatus" role="alert" style="font-size: 13px; color: #e30000; margin: 0 0 4px;"></p>
                 <input type="password" id="adminPwd" placeholder="请输入管理员密码" autocomplete="off" onkeydown="if (event.key === 'Enter') verifyPassword()">
                 <button class="action-btn" id="loginBtn" onclick="verifyPassword()">解锁配置区</button>
-                <p style="font-size: 12px; color: #6e6e73; text-align: center;">个人设备配置锁；GitHub Token 才是云端访问凭证</p>
+                <p style="font-size: 12px; color: #6e6e73; text-align: center;">登录密码连接云端，管理员密码打开配置区</p>
                 
                 <div id="bigScreenArea" class="hidden" style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed #d2d2d7;">
                     <h3 style="text-align: center; margin-top: 0; color: #0066cc; font-size: 16px;">免密大屏展示</h3>
@@ -347,7 +348,7 @@
         const GitHub = {
             get config() {
                 return {
-                    token: document.getElementById('ghTokenLogin').value.trim() || ClassTools.loadGitHubToken(['ghToken']) || '',
+                    token: ClassTools.loadGitHubToken(['ghToken']),
                     owner: 'Dzreal', 
                     repo: 'Class-Data' 
                 };
@@ -361,7 +362,7 @@
             },
             checkConfig(silent = false) {
                 if (!this.config.token) {
-                    if (!silent) alert('缺少 GitHub Token！请先填写 Token。');
+                    if (!silent) alert('还没有登录！请先输入登录密码。');
                     return false;
                 }
                 return true;
@@ -512,22 +513,37 @@
             }
         }
         
-        function syncTokenAndCheck() {
-            const token = document.getElementById('ghTokenLogin').value.trim();
-            if (token) {
+        // 第一栏填的是密码就换成 Token，填的是 Token 则原样使用；成功后保存在这台设备。
+        let rejectedPassword = ''; // 刚被判错的密码，没改就不重复提交，免得白白多算一次
+        async function loginFromInput() {
+            const input = document.getElementById('ghTokenLogin');
+            const typed = input.value.trim();
+            if (!typed) return true;
+            if (typed === rejectedPassword) return false;
+            const status = document.getElementById('ghLoginStatus');
+            try {
+                const token = await ClassTools.resolveGitHubToken(typed);
+                if (input.value.trim() === typed) input.value = token;
                 ClassTools.saveGitHubToken(token);
-                checkAndRenderBigScreenLogin();
+                status.textContent = '';
+                return true;
+            } catch (error) {
+                if (error.wrongPassword) rejectedPassword = typed;
+                status.textContent = error.message;
+                return false;
             }
         }
 
+        async function syncTokenAndCheck() {
+            if (!document.getElementById('ghTokenLogin').value.trim()) return;
+            if (await loginFromInput()) checkAndRenderBigScreenLogin();
+        }
+
         async function verifyPassword() {
-            const tokenLogin = document.getElementById('ghTokenLogin').value.trim();
-            if (tokenLogin) {
-                ClassTools.saveGitHubToken(tokenLogin);
-            }
+            if (!await loginFromInput()) return;
 
             if (!GitHub.config.token) {
-                alert("首次使用或更换设备，请先在上方输入 GitHub Token！\n（有Token才能连接您的私有库验证密码）");
+                alert("首次使用或更换设备，请先在第一栏输入登录密码！\n（登录后才能读取云端数据、核对管理员密码）");
                 return;
             }
 
@@ -542,7 +558,7 @@
             btn.innerText = "解锁配置区"; btn.disabled = false;
 
             if (!pwdData) {
-                alert("身份验证失败！\n请确认以下事项：\n1. Token是否有效\n2. 私有库 Class-Data 根目录下是否存在 voteconfigpassword.json 文件\n3. 文件内容格式是否正确。");
+                alert("身份验证失败！\n请确认以下事项：\n1. 登录是否已失效：清空第一栏，重新输入登录密码\n2. 私有库 Class-Data 根目录下是否存在 voteconfigpassword.json 文件\n3. 文件内容格式是否正确。");
                 return;
             }
 

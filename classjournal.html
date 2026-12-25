@@ -587,15 +587,15 @@
             <span class="modal-close" onclick="closeSettings()">&times;</span>
             <div class="github-settings" style="margin-top:0; padding:0; background:transparent; border-radius:0;">
                 <strong style="font-size: 18px; color: #1d1d1f; margin-bottom: 15px; display: block;">云端私有库同步配置</strong>
-                <label style="margin-top:8px;">访问令牌 (Token):</label>
+                <label style="margin-top:8px;">登录密码（也可填 Token）:</label>
                 <div style="display:flex; gap:8px;">
-                    <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" oninput="markJournalTokenUnverified()" style="flex:1; min-width:0;">
-                    <button class="btn-pull btn-neutral" id="btnVerifyToken" onclick="verifyJournalToken()" style="width:auto; margin:0; white-space:nowrap;">核实 Token</button>
+                    <input type="password" id="ghToken" placeholder="输入密码" autocomplete="off" onkeydown="if (event.key === 'Enter') verifyJournalToken()" oninput="markJournalTokenUnverified()" style="flex:1; min-width:0;">
+                    <button class="btn-pull btn-neutral" id="btnVerifyToken" onclick="verifyJournalToken()" style="width:auto; margin:0; white-space:nowrap;">登录</button>
                 </div>
-                <div id="journalTokenStatus" style="font-size:12px; color:#86868b; margin:8px 0 16px; text-align:center;">请先核实 Token。</div>
+                <div id="journalTokenStatus" style="font-size:12px; color:#86868b; margin:8px 0 16px; text-align:center;">请先登录。</div>
                 <label>选择班级:</label>
                 <select id="journalClassSelector" onchange="applySelectedJournalClass()">
-                    <option value="">请先核实 Token</option>
+                    <option value="">请先登录</option>
                 </select>
                 <button class="btn-pull btn-neutral" id="btnPull" style="margin-top: 20px;">从云端读取并合并</button>
                 <button class="btn-push" id="btnPushCloud" style="margin-top: 10px;">合并并上传到云端</button>
@@ -685,7 +685,7 @@
             renderHistoryList();
             loadLog(todayStr);
 
-            // Token 已保存在本机时自动核实，并恢复上次选择的班级。
+            // Token 已保存在本机时自动登录，并恢复上次选择的班级。
             if (ghTokenInput.value.trim()) verifyJournalToken(true);
         }
 
@@ -1058,27 +1058,33 @@
         function markJournalTokenUnverified() {
             verifiedJournalToken = '';
             const status = document.getElementById('journalTokenStatus');
-            status.textContent = 'Token 已变更，请重新核实。';
+            status.textContent = '内容已改变，请重新登录。';
             status.style.color = '#86868b';
-            document.getElementById('journalClassSelector').innerHTML = '<option value="">请先核实 Token</option>';
+            document.getElementById('journalClassSelector').innerHTML = '<option value="">请先登录</option>';
         }
 
         async function verifyJournalToken(silent = false) {
-            const token = ghTokenInput.value.trim();
-            if (!token) { if (!silent) alert('请先输入 Token。'); return; }
+            if (!ghTokenInput.value.trim()) { if (!silent) alert('请先输入密码。'); return; }
             const button = document.getElementById('btnVerifyToken');
             const status = document.getElementById('journalTokenStatus');
+            if (button.disabled) return;
             button.disabled = true;
-            button.textContent = '正在核实...';
+            button.textContent = '正在登录...';
             try {
+                // 填的是密码就换成 Token，填的是 Token 则原样使用
+                const token = await ClassTools.resolveGitHubToken(ghTokenInput.value);
                 const response = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`, {
                     headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json' },
                     cache: 'no-store'
                 });
-                if (!response.ok) throw new Error('Token 无效或无权访问 Class-Data');
+                if (!response.ok) {
+                    if (response.status === 401) ghTokenInput.value = '';
+                    throw new Error('登录已失效或无权访问 Class-Data，请重新输入密码。');
+                }
+                ghTokenInput.value = token;
                 verifiedJournalToken = token;
                 saveGitHubConfig();
-                status.textContent = 'Token 已核实，可以访问 Class-Data。';
+                status.textContent = '已登录，可以访问 Class-Data。';
                 status.style.color = '#187a3b';
                 await refreshJournalClasses();
             } catch (error) {
@@ -1087,14 +1093,14 @@
                 status.style.color = '#e30000';
             } finally {
                 button.disabled = false;
-                button.textContent = '核实 Token';
+                button.textContent = '登录';
             }
         }
 
         async function refreshJournalClasses() {
             const select = document.getElementById('journalClassSelector');
             if (!verifiedJournalToken) {
-                select.innerHTML = '<option value="">请先核实 Token</option>';
+                select.innerHTML = '<option value="">请先登录</option>';
                 return;
             }
             select.innerHTML = '<option value="">正在读取班级...</option>';
@@ -1176,7 +1182,7 @@
             const path = getCurrentJournalPath();
 
             if (!token || !path) {
-                alert('请先核实 Token 并选择班级。'); return;
+                alert('请先登录并选择班级。'); return;
             }
 
             showStatus('正在从云端读取...');
@@ -1213,7 +1219,7 @@
                     alert('这个班级还没有云端日志。写好后点击“同步到云端”即可创建。');
                     showStatus('云端文件不存在');
                 } else {
-                    throw new Error('获取失败，请检查 Token 权限或网络。状态码: ' + getRes.status);
+                    throw new Error('获取失败，请检查登录状态或网络。状态码: ' + getRes.status);
                 }
             } catch (error) {
                 console.error(error);
@@ -1233,7 +1239,7 @@
             const path = getCurrentJournalPath();
 
             if (!token || !path) {
-                alert('请先核实 Token 并选择班级。'); return;
+                alert('请先登录并选择班级。'); return;
             }
 
             showStatus('正在请求云端数据...');
@@ -1285,7 +1291,7 @@
                     console.log('云端文件不存在，将创建新文件。');
                     showStatus('云端无文件，准备创建...');
                 } else {
-                    throw new Error('获取云端信息失败，请检查 Token 和网络。');
+                    throw new Error('获取云端信息失败，请检查登录状态和网络。');
                 }
 
                 // 第 4 步：将合并或新建后的数据推送到云端
@@ -1315,11 +1321,11 @@
             }
         });
 
-        // 主按钮：已核实 Token 并选好班级时直接同步；否则打开设置窗口引导完成配置。
+        // 主按钮：已登录并选好班级时直接同步；否则打开设置窗口引导完成配置。
         document.getElementById('btnSync').addEventListener('click', () => {
             if (!verifiedJournalToken || !getCurrentJournalPath()) {
                 openSettings();
-                alert('请先在设置中核实 Token 并选择班级，然后再同步。');
+                alert('请先在设置中登录并选择班级，然后再同步。');
                 return;
             }
             document.getElementById('btnPushCloud').click();

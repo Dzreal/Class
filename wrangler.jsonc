@@ -1,0 +1,13 @@
+{
+  // Cloudflare 部署配置。name 必须和 Cloudflare 后台里的 Worker 名称一致，不要改。
+  "name": "class",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  // 保留在后台手动填写的变量，部署时不清掉
+  "keep_vars": true,
+  // 网页文件直接按静态文件发布；.assetsignore 里列出的文件不发布
+  "assets": { "directory": "./", "binding": "ASSETS" },
+  // 记录密码猜错次数的小存储
+  "durable_objects": { "bindings": [{ "name": "LOGIN_GUARD", "class_name": "LoginGuard" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LoginGuard"] }]
+}
